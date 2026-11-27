@@ -1,0 +1,2183 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Industrialist v1.1 — Gas Turbine Calculator</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #dce2ec;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --brand: #0284c7;
+      --brand-hover: #0369a1;
+      --brand-ink: #ffffff;
+      --brand-soft: rgba(2, 132, 199, 0.1);
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-ink: #047857;
+      --ok-border: rgba(16, 185, 129, 0.3);
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-ink: #b45309;
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --err-bg: rgba(239, 68, 68, 0.12);
+      --err-ink: #b91c1c;
+      --err-border: rgba(239, 68, 68, 0.32);
+      --cp-bg: rgba(139, 92, 246, 0.12);
+      --cp-ink: #6d28d9;
+      --cp-border: rgba(139, 92, 246, 0.32);
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b0f17;
+      --surface: #131924;
+      --surface-2: #192130;
+      --surface-hover: #1f293b;
+      --border: #263143;
+      --border-strong: #36445c;
+      --ink: #e2e8f0;
+      --ink-secondary: #cbd5e1;
+      --muted: #8b9bb4;
+      --brand: #38bdf8;
+      --brand-hover: #7dd3fc;
+      --brand-ink: #082f49;
+      --brand-soft: rgba(56, 189, 248, 0.13);
+      --ok-bg: rgba(16, 185, 129, 0.15);
+      --ok-ink: #34d399;
+      --ok-border: rgba(52, 211, 153, 0.3);
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-ink: #fbbf24;
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --err-bg: rgba(239, 68, 68, 0.16);
+      --err-ink: #f87171;
+      --err-border: rgba(248, 113, 113, 0.35);
+      --cp-bg: rgba(167, 139, 250, 0.16);
+      --cp-ink: #c4b5fd;
+      --cp-border: rgba(196, 181, 253, 0.35);
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    /* Header Shell */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: var(--space-3) var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    /* Buttons & Inputs */
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .icon-btn-sm {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+    }
+
+    .icon-btn-danger:hover {
+      border-color: var(--err-ink);
+      color: var(--err-ink);
+      background: var(--err-bg);
+    }
+
+    /* Main Grid */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: var(--space-5) var(--space-6) var(--space-6);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .workspace {
+        grid-template-columns: 350px minmax(0, 1fr);
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: var(--space-4);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-3);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+    }
+
+    /* Form Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: var(--space-3);
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .control-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .slider-pair {
+      display: grid;
+      grid-template-columns: 1fr 72px;
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .num-input,
+    .text-input,
+    .select-input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .num-input {
+      font-family: var(--mono);
+      text-align: right;
+    }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.15s;
+    }
+
+    .switch-slider::before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: 0.15s;
+    }
+
+    .switch input:checked + .switch-slider {
+      background-color: var(--brand);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Diagnostics Grid */
+    .diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border);
+    }
+
+    .diag-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      gap: var(--space-2);
+    }
+
+    .diag-key {
+      color: var(--muted);
+    }
+
+    .diag-val {
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      border: 1px solid transparent;
+      line-height: 1.35;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border-color: var(--warn-border);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border-color: var(--err-border);
+    }
+
+    .badge-cp {
+      background: var(--cp-bg);
+      color: var(--cp-ink);
+      border-color: var(--cp-border);
+    }
+
+    .badge-neutral {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    /* KPI Section */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--space-4);
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-card.primary-kpi {
+      border-color: var(--brand);
+      background: linear-gradient(180deg, var(--brand-soft), var(--surface) 75%);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Compact Secondary Strip (Blade Inlet Gas + Fuel Flow Summary) */
+    .secondary-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-inline-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .meta-kv strong {
+      font-family: var(--mono);
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .flow-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Stage Table / Reorderable Chamber List */
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-3);
+    }
+
+    .direction-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: var(--space-2);
+    }
+
+    .chamber-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chamber-row {
+      display: grid;
+      grid-template-columns: auto 48px minmax(150px, 1.2fr) minmax(165px, 1.3fr) minmax(155px, 1.2fr) auto auto;
+      gap: var(--space-2);
+      align-items: center;
+      padding: 9px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .chamber-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .chamber-row.is-disabled {
+      opacity: 0.58;
+    }
+
+    .chamber-row.dragging {
+      opacity: 0.4;
+      border-style: dashed;
+      border-color: var(--brand);
+    }
+
+    .chamber-row.drag-over {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px var(--brand-soft);
+    }
+
+    @media (max-width: 860px) {
+      .chamber-row {
+        grid-template-columns: auto 52px 1fr auto;
+      }
+      .chamber-flow-cell,
+      .chamber-telemetry-cell,
+      .chamber-warn-cell {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .drag-controls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      padding: 4px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      user-select: none;
+    }
+
+    .drag-handle:hover {
+      color: var(--ink);
+      background: var(--surface-hover);
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .move-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .move-btn {
+      width: 20px;
+      height: 15px;
+      padding: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 3px;
+      font-size: 9px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .move-btn:hover:not(:disabled) {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .move-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .game-id {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .chamber-flow-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chamber-flow-cell input[type="range"] {
+      min-width: 60px;
+    }
+
+    .chamber-flow-cell .num-input {
+      width: 62px;
+      padding: 5px 6px;
+    }
+
+    .chamber-telemetry-cell {
+      display: flex;
+      flex-direction: column;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .tele-main {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .tele-sub {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .chamber-warn-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: flex-end;
+    }
+
+    .comp-outlet-bar {
+      margin-top: var(--space-2);
+      padding: 9px 14px;
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 12.5px;
+    }
+
+    .comp-outlet-bar code {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    /* Saved Builds List */
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: var(--space-2);
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .saved-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .saved-item-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saved-item-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: var(--space-3);
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Reference Table */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    td.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    .est-note {
+      margin-top: var(--space-2);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Industrialist v1.1 — Gas Turbine Calculator</h1>
+          <p class="brand-sub">Per-Stage Multi-Fuel Simulator · Blade (1.1) → Medium Compressor Order</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="workspace">
+      <!-- LEFT SIDEBAR: HARDWARE SETUP & LOCALSTORAGE BUILDS -->
+      <aside class="stack">
+        <section class="card" aria-labelledby="hw-heading">
+          <div class="card-header">
+            <h2 id="hw-heading" class="card-title">1. Hardware Setup</h2>
+            <span id="ratioBadge" class="badge badge-ok">5 - 3 - 5</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="bladesInput">Turbine Blades (n_B)</label>
+              <span class="control-hint">4 (&lt;185) or 5 (&gt;185 MMF/s)</span>
+            </div>
+            <div class="slider-pair">
+              <input id="bladesRange" type="range" min="1" max="10" step="1" value="5">
+              <input id="bladesInput" class="num-input" type="number" min="1" max="15" step="1" value="5">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="medInput">Medium Compressors (n_M)</label>
+              <span class="control-hint">+1 Large Comp auto</span>
+            </div>
+            <div class="slider-pair">
+              <input id="medRange" type="range" min="1" max="7" step="1" value="5">
+              <input id="medInput" class="num-input" type="number" min="1" max="7" step="1" value="5">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="intakeInput">Air Intake 2 Count (n_I2)</label>
+              <button id="setOptIntakeBtn" class="btn btn-sm" type="button">Set Optimal (<span id="optIntakeLabel">11</span>)</button>
+            </div>
+            <div class="slider-pair">
+              <input id="intakeRange" type="range" min="0" max="20" step="1" value="11">
+              <input id="intakeInput" class="num-input" type="number" min="0" max="40" step="1" value="11">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="toggle-row">
+              <div>
+                <div class="control-label">Use Machine Oil</div>
+                <div class="control-hint">×1.40 Output boost (Output / 70 L/s)</div>
+              </div>
+              <label class="switch" aria-label="Use Machine Oil">
+                <input id="oilToggle" type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="diag-list">
+            <div class="diag-item">
+              <span class="diag-key">Build Ratio (B - C - M)</span>
+              <span id="diagRatio" class="diag-val">5 - 3 - 5</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Total Machine Parts</span>
+              <span id="diagParts" class="badge badge-ok">27 / 50 OK</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Airflow Status</span>
+              <span id="diagAir" class="badge badge-ok">100% Optimal</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">O₂ Quota Used / Total</span>
+              <span id="diagO2" class="diag-val">6.86 / 6.88x</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="presets-heading">
+          <div class="card-header">
+            <h2 id="presets-heading" class="card-title">2. Presets &amp; Saved Builds</h2>
+            <span class="control-hint">LocalStorage</span>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="presetSelect">Verified Meta Builds</label>
+            <div style="display:flex; gap:6px;">
+              <select id="presetSelect" class="select-input"></select>
+              <button id="loadPresetBtn" class="btn btn-primary" type="button">Load</button>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <label class="control-label" for="saveBuildName">Save Current Setup</label>
+            <div style="display:flex; gap:6px;">
+              <input id="saveBuildName" class="text-input" type="text" maxlength="40" placeholder="e.g. My 5-Med Hybrid">
+              <button id="saveBuildBtn" class="btn" type="button">Save</button>
+            </div>
+            <div id="savedBuildsList" class="saved-list"></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT MAIN WORKSPACE: PERFORMANCE, CHAMBERS, FUEL GUIDE -->
+      <div class="stack">
+        <!-- Primary KPIs -->
+        <section aria-label="Predicted Performance">
+          <div class="kpi-grid">
+            <div class="kpi-card primary-kpi">
+              <div class="kpi-label">Net Power Output</div>
+              <div>
+                <span id="kpiPower" class="kpi-value">227.94</span><span class="kpi-unit">MMF/s</span>
+              </div>
+              <div id="kpiPowerSub" class="kpi-sub">Synced at 3600 RPM</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Pollution Rate</div>
+              <div>
+                <span id="kpiPoll" class="kpi-value">32.23</span><span class="kpi-unit">%/hr</span>
+              </div>
+              <div id="kpiPollSub" class="kpi-sub">Summed across active stages</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Machine Oil Consumption</div>
+              <div>
+                <span id="kpiOil" class="kpi-value">3.26</span><span class="kpi-unit">L/s</span>
+              </div>
+              <div id="kpiOilSub" class="kpi-sub">0.50 L/s before sync</div>
+            </div>
+          </div>
+
+          <!-- Compact Secondary Metadata Strip (Blade Inlet Gas minimized as requested) -->
+          <div class="secondary-meta-bar" style="margin-top: 10px;">
+            <div class="meta-inline-group">
+              <span class="meta-kv">Blade Inlet Gas: <strong id="metaBladeGas">1539.2 °C @ 6.02 MPa</strong></span>
+              <span class="meta-kv">Active Stages: <strong id="metaStages">3</strong></span>
+              <span class="meta-kv">Total Fuel Flow: <strong id="metaTotalFlow">274 L/s</strong></span>
+            </div>
+            <div id="fuelSummaryPills" class="flow-pills"></div>
+          </div>
+        </section>
+
+        <!-- Reorderable Per-Stage Combustion Table -->
+        <section class="card" aria-labelledby="stages-heading">
+          <div class="stage-toolbar">
+            <div>
+              <h2 id="stages-heading" class="card-title" style="margin-bottom:2px;">Per-Stage Combustion Chambers (Blade 1.1 → Med Comp)</h2>
+              <div class="control-hint">Drag handle (⋮⋮) or use ↑/↓ buttons to reorder chambers. Gas flows from bottom (Compressor) up to 1.1 (Blades).</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="autoThrottleBtn" class="btn btn-sm" type="button" title="Automatically throttle stages that exceed available O2">Auto-Fix LA</button>
+              <button id="addStageTopBtn" class="btn btn-sm btn-primary" type="button">+ Add Stage (1.1 Blade)</button>
+              <button id="addStageBottomBtn" class="btn btn-sm" type="button">+ Add Pre-Heater (Med)</button>
+            </div>
+          </div>
+
+          <div class="direction-banner">
+            <span>▲ <strong>Turbine Blades Side (Chamber 1.1)</strong> — Final hot gas exits into blades</span>
+            <span id="estWarningBanner" style="display:none;" class="badge badge-warn">Includes Unverified Oil Placeholder</span>
+          </div>
+
+          <div id="chamberList" class="chamber-list"></div>
+
+          <div class="comp-outlet-bar">
+            <span>▼ <strong>Medium Compressor Outlet</strong> (Feeds bottom active chamber)</span>
+            <span>Inlet Stream: <code id="compOutletReadout">7.02 MPa · 716.6 °C · 6.88x O₂</code></span>
+          </div>
+        </section>
+
+        <!-- All 18 Fuels Reference Guide -->
+        <section class="card" aria-labelledby="ref-heading">
+          <div class="card-header" style="flex-wrap:wrap;">
+            <h2 id="ref-heading" class="card-title">Fuel Specifications Reference (14 Verified + 4 Oil Types)</h2>
+            <div id="fuelFilterPills" class="filter-pills">
+              <button class="pill-btn active" type="button" data-cat="ALL">All (18)</button>
+              <button class="pill-btn" type="button" data-cat="Gas">Gas (7)</button>
+              <button class="pill-btn" type="button" data-cat="Gasoline">Gasoline (3)</button>
+              <button class="pill-btn" type="button" data-cat="Diesel">Diesel (4)</button>
+              <button class="pill-btn" type="button" data-cat="Oil">Oil (4)</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fuel</th>
+                  <th>Code</th>
+                  <th>Category</th>
+                  <th class="num">Peak ΔT (/120)</th>
+                  <th>CT / CP Trigger</th>
+                  <th class="num">O₂ Cost</th>
+                  <th class="num">Pollution (OK / CT)</th>
+                  <th>Data Status &amp; Role</th>
+                </tr>
+              </thead>
+              <tbody id="fuelRefBody"></tbody>
+            </table>
+          </div>
+          <p class="est-note">
+            * Note: Gas (7), Gasoline (3), and Diesel (4) models are calibrated from 87 verified v1.1 test runs. The 4 Oil types (Light Oil, Heavy Oil, Fracking Oil, Crude Oil) use clearly labeled placeholder estimates pending in-game test verification.
+          </p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+     * 1. TURBINE & FUEL CONFIGURATION DATA (Industrialist v1.1)
+     * ========================================================================= */
+    const COMPRESSOR_TIERS = {
+      1: { p0: 0.58,  t0: 214.9,  o2: 1.96, sAir: Math.pow(2 / 5, 0.68), mAir: 0.155, loss: 25.00 },
+      2: { p0: 1.12,  t0: 308.1,  o2: 2.70, sAir: Math.pow(3 / 5, 0.68), mAir: 0.215, loss: 66.00 },
+      3: { p0: 2.02,  t0: 417.5,  o2: 3.73, sAir: Math.pow(4 / 5, 0.68), mAir: 0.282, loss: 122.15 },
+      4: { p0: 3.72,  t0: 551.2,  o2: 5.00, sAir: 1.000,                 mAir: 0.387, loss: 231.44 },
+      5: { p0: 7.02,  t0: 716.6,  o2: 6.88, sAir: 1.155,                 mAir: 0.450, loss: 360.96 },
+      6: { p0: 13.52, t0: 921.1,  o2: 9.88, sAir: 1.240,                 mAir: 0.502, loss: 509.34 },
+      7: { p0: 26.42, t0: 1172.7, o2: 13.47, sAir: Math.pow(8 / 5, 0.68), mAir: 0.585, loss: 734.60 }
+    };
+
+    const FUELS_CONFIG = {
+      // --- 7 Verified Gas Fuels ---
+      PH: {
+        code: 'PH', name: 'Pressurized Hydrogen', category: 'Gas', verified: true,
+        o2Cost: 3.20, massCoeff: 0.0153, peakDT: '+429 °C',
+        ctRuleText: '<830 or ≥1300°C (@≥5.9 MPa)', cpRuleText: '<1.70 MPa', pollText: '0.00%/hr',
+        role: '#1 Clean Fuel overall',
+        isCT: (t, p) => t < 830 || (t >= 1300 && p >= 5.9),
+        isCP: (p) => p < 1.7,
+        heatRaw: (eff, t) => eff * (t < 830 ? 120 * Math.max(0, (t - 500) / 306.3) : 504 / (1 + Math.exp((t - 1315) / 98))),
+        excessCool: (flowFrac, eff, mNoO2) => (flowFrac - eff) * (2.5 - 1.35 * mNoO2 - 0.03 * mNoO2 * mNoO2),
+        pollRate: () => 0
+      },
+      M: {
+        code: 'M', name: 'Methane', category: 'Gas', verified: true,
+        o2Cost: 1.00, massCoeff: 0.005, peakDT: '+255 °C',
+        ctRuleText: '≥1000 °C', cpRuleText: '<0.40 MPa', pollText: '2.6 – 4.4%/hr',
+        role: '#1 Pre-heater gas (≤5 Med)',
+        isCT: (t) => t >= 1000,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (261.5 / (1 + Math.exp((t - 1020) / 124))),
+        excessCool: () => 0,
+        pollRate: (flowFrac, t) => flowFrac * 2.49 * (2 - 1 / (1 + Math.exp((t - 1020) / 124)))
+      },
+      H: {
+        code: 'H', name: 'Hydrogen', category: 'Gas', verified: true,
+        o2Cost: 0.50, massCoeff: 0.002, peakDT: '+60 °C',
+        ctRuleText: '<830 or ≥1600 °C', cpRuleText: '<0.40 MPa', pollText: '0.00%/hr',
+        role: 'Mild clean 0%-poll boost',
+        isCT: (t) => t < 830 || t >= 1600,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 830 ? 35.1 * Math.max(0, (t - 500) / 306.3) : 61.5 / (1 + Math.exp((t - 1380) / 110))),
+        excessCool: () => 0,
+        pollRate: () => 0
+      },
+      NGL: {
+        code: 'NGL', name: 'Natural Gas Liquids', category: 'Gas', verified: true,
+        o2Cost: 1.40, massCoeff: 0.014, peakDT: '+205 °C',
+        ctRuleText: '≥1000 °C', cpRuleText: '<0.40 MPa', pollText: '10.7 / 15.1%/hr',
+        role: 'Heavy gas; higher mass flow',
+        isCT: (t) => t >= 1000,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (233 / (1 + Math.exp((t - 935) / 62))),
+        excessCool: () => 0,
+        pollRate: (flowFrac, t) => flowFrac * 8.6 * (2 - 0.85 / (1 + Math.exp((t - 935) / 62)))
+      },
+      WFG: {
+        code: 'WFG', name: 'Water-Free Gas', category: 'Gas', verified: true,
+        o2Cost: 1.30, massCoeff: 0.005, peakDT: '+93 °C',
+        ctRuleText: '≥1150 °C', cpRuleText: '<0.40 MPa', pollText: '7.2 / 8.7%/hr',
+        role: 'Dry unrefined gas',
+        isCT: (t) => t >= 1150,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (122 / (1 + Math.exp((t - 1032) / 190))),
+        excessCool: () => 0,
+        pollRate: (flowFrac, t) => flowFrac * 5.8 * (2 - 0.98 / (1 + Math.exp((t - 1032) / 190)))
+      },
+      TG: {
+        code: 'TG', name: 'Tail Gas', category: 'Gas', verified: true,
+        o2Cost: 1.10, massCoeff: 0.005, peakDT: '+105 °C',
+        ctRuleText: '≥1000 °C', cpRuleText: '<0.40 MPa', pollText: '17.0 / 25.3%/hr',
+        role: 'Refinery byproduct (<950°C)',
+        isCT: (t) => t >= 1000,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (190 / (1 + Math.exp((t - 905) / 80)) - 42),
+        excessCool: () => 0,
+        pollRate: (flowFrac, t) => flowFrac * 14 * (2 - 1 / (1 + Math.exp((t - 905) / 80)))
+      },
+      RG: {
+        code: 'RG', name: 'Raw Gas', category: 'Gas', verified: true,
+        o2Cost: 1.20, massCoeff: 0.005, peakDT: '+30 °C',
+        ctRuleText: '≥1150 °C', cpRuleText: '<0.40 MPa', pollText: '11.2 / 13.9%/hr',
+        role: 'Wet unrefined gas; poor heat',
+        isCT: (t) => t >= 1150,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (45 / (1 + Math.exp((t - 900) / 140))),
+        excessCool: () => 0,
+        pollRate: (flowFrac, t) => flowFrac * 9.2 * (1.55 - 0.5 / (1 + Math.exp((t - 900) / 140)))
+      },
+
+      // --- 3 Verified Gasoline Fuels ---
+      E10: {
+        code: 'E10', name: 'Gasoline E10', category: 'Gasoline', verified: true,
+        o2Cost: 5.90, massCoeff: 0.021, peakDT: '+679 °C',
+        ctRuleText: '<880 °C', cpRuleText: '<0.40 MPa', pollText: '70–76 / 111%/hr',
+        role: '#1 Liquid Starter (auto-ignites on 6-Med)',
+        isCT: (t) => t < 880,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 880 ? -30 : 672 / (1 + Math.exp((t - 1590) / 130))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -80 * Math.max(0, flowFrac - o2Rem / 5.90),
+        pollRate: (flowFrac, t) => flowFrac * (t < 880 ? 111 : Math.min(76, 70.37 + 0.024 * Math.max(0, t - 921)))
+      },
+      GAS: {
+        code: 'GAS', name: 'Gasoline (Regular)', category: 'Gasoline', verified: true,
+        o2Cost: 7.05, massCoeff: 0.021, peakDT: '+620 °C',
+        ctRuleText: '<970 °C', cpRuleText: '<0.40 MPa', pollText: '99 / 147%/hr',
+        role: 'Mid-tier liquid; needs ~1000°C pre-heat',
+        isCT: (t) => t < 970,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 970 ? (-72 + 195 * Math.max(0, (t - 806) / 115)) : 640 / (1 + Math.exp((t - 1560) / 130))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -80 * Math.max(0, flowFrac - o2Rem / 7.05),
+        pollRate: (flowFrac, t) => flowFrac * (t < 970 ? 146.8 : 98.9)
+      },
+      LG: {
+        code: 'LG', name: 'Leaded Gasoline', category: 'Gasoline', verified: true,
+        o2Cost: 5.90, massCoeff: 0.021, peakDT: '+803 °C',
+        ctRuleText: '<1180 °C', cpRuleText: '<0.40 MPa', pollText: '268 / 432%/hr',
+        role: 'High-O₂ Afterburner, extreme pollution',
+        isCT: (t) => t < 1180,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 1180 ? -82 : 810 / (1 + Math.exp((t - 1850) / 130))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -80 * Math.max(0, flowFrac - o2Rem / 5.90),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1180 ? 432 : 268)
+      },
+
+      // --- 4 Verified Diesel Fuels ---
+      RD: {
+        code: 'RD', name: 'Refined Diesel', category: 'Diesel', verified: true,
+        o2Cost: 9.40, massCoeff: 0.028, peakDT: '+806 °C',
+        ctRuleText: '<1150 °C', cpRuleText: '<5.00 MPa', pollText: '96–104 / 147%/hr',
+        role: '#1 Liquid Afterburner (highest ΔT/L)',
+        skipColdCPMult: true,
+        isCT: (t) => t < 1150,
+        isCP: (p) => p < 5.0,
+        heatRaw: (eff, t) => eff * (t < 1150 ? -115 : 1005 * Math.min(1, (t - 990) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -115 * Math.max(0, flowFrac - o2Rem / 9.40),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1150 ? 146.88 : Math.max(90, 104.2 - 0.078 * (t - 1354)))
+      },
+      D: {
+        code: 'D', name: 'Diesel', category: 'Diesel', verified: true,
+        o2Cost: 9.40, massCoeff: 0.028, peakDT: '+578 °C',
+        ctRuleText: '<1150 °C', cpRuleText: '<5.00 MPa', pollText: '105–113 / 156%/hr',
+        role: 'Standard diesel; refine to RD for +39% heat',
+        skipColdCPMult: true,
+        isCT: (t) => t < 1150,
+        isCP: (p) => p < 5.0,
+        heatRaw: (eff, t) => eff * (t < 1150 ? -115 : 721 * Math.min(1, (t - 990) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -115 * Math.max(0, flowFrac - o2Rem / 9.40),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1150 ? 155.52 : Math.max(98, 113.3 - 0.078 * (t - 1354)))
+      },
+      PQD: {
+        code: 'PQD', name: 'Poor Quality Diesel', category: 'Diesel', verified: true,
+        o2Cost: 9.40, massCoeff: 0.028, peakDT: '+540 °C',
+        ctRuleText: '<1150 °C', cpRuleText: '<5.00 MPa', pollText: '112–120 / 164%/hr',
+        role: 'Low-grade diesel; high O₂ demand',
+        skipColdCPMult: true,
+        isCT: (t) => t < 1150,
+        isCP: (p) => p < 5.0,
+        heatRaw: (eff, t) => eff * (t < 1150 ? -115 : 673 * Math.min(1, (t - 990) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -115 * Math.max(0, flowFrac - o2Rem / 9.40),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1150 ? 164.16 : Math.max(104, 119.7 - 0.078 * (t - 1354)))
+      },
+      CD: {
+        code: 'CD', name: 'Crude Diesel', category: 'Diesel', verified: true,
+        o2Cost: 9.40, massCoeff: 0.028, peakDT: '+452 °C',
+        ctRuleText: '<1150 °C', cpRuleText: '<0.40 MPa', pollText: '119–128 / 173%/hr',
+        role: 'No lower CP penalty, lowest Diesel ΔT',
+        isCT: (t) => t < 1150,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 1150 ? -115 : 564 * Math.min(1, (t - 990) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -115 * Math.max(0, flowFrac - o2Rem / 9.40),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1150 ? 172.8 : Math.max(112, 127.5 - 0.078 * (t - 1354)))
+      },
+
+      // --- 4 Oil Types (Placeholder Estimates — Pending In-Game Verification) ---
+      LO: {
+        code: 'LO', name: 'Light Oil', category: 'Oil', verified: false,
+        o2Cost: 10.20, massCoeff: 0.030, peakDT: '~+500 °C (Est.)',
+        ctRuleText: '<1200 °C (Est.)', cpRuleText: '<5.00 MPa (Est.)', pollText: '~140 / 195% (Est.)',
+        role: 'Pending test — estimated light oil fraction',
+        skipColdCPMult: true,
+        isCT: (t) => t < 1200,
+        isCP: (p) => p < 5.0,
+        heatRaw: (eff, t) => eff * (t < 1200 ? -125 : 620 * Math.min(1, (t - 1020) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -125 * Math.max(0, flowFrac - o2Rem / 10.20),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1200 ? 195 : 140)
+      },
+      HO: {
+        code: 'HO', name: 'Heavy Oil', category: 'Oil', verified: false,
+        o2Cost: 11.20, massCoeff: 0.032, peakDT: '~+430 °C (Est.)',
+        ctRuleText: '<1220 °C (Est.)', cpRuleText: '<5.00 MPa (Est.)', pollText: '~175 / 240% (Est.)',
+        role: 'Pending test — estimated heavy oil fraction',
+        skipColdCPMult: true,
+        isCT: (t) => t < 1220,
+        isCP: (p) => p < 5.0,
+        heatRaw: (eff, t) => eff * (t < 1220 ? -135 : 535 * Math.min(1, (t - 1050) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -135 * Math.max(0, flowFrac - o2Rem / 11.20),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1220 ? 240 : 175)
+      },
+      CO: {
+        code: 'CO', name: 'Crude Oil', category: 'Oil', verified: false,
+        o2Cost: 11.50, massCoeff: 0.032, peakDT: '~+380 °C (Est.)',
+        ctRuleText: '<1220 °C (Est.)', cpRuleText: '<0.40 MPa (Est.)', pollText: '~190 / 260% (Est.)',
+        role: 'Pending test — unrefined crude oil',
+        isCT: (t) => t < 1220,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 1220 ? -140 : 475 * Math.min(1, (t - 1050) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -140 * Math.max(0, flowFrac - o2Rem / 11.50),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1220 ? 260 : 190)
+      },
+      FO: {
+        code: 'FO', name: 'Fracking Oil', category: 'Oil', verified: false,
+        o2Cost: 11.80, massCoeff: 0.032, peakDT: '~+350 °C (Est.)',
+        ctRuleText: '<1250 °C (Est.)', cpRuleText: '<0.40 MPa (Est.)', pollText: '~210 / 290% (Est.)',
+        role: 'Pending test — unrefined fracking oil',
+        isCT: (t) => t < 1250,
+        isCP: (p) => p < 0.4,
+        heatRaw: (eff, t) => eff * (t < 1250 ? -145 : 440 * Math.min(1, (t - 1060) / 470) / (1 + Math.exp((t - 1900) / 150))),
+        excessCool: (flowFrac, _eff, _mNoO2, o2Rem) => -145 * Math.max(0, flowFrac - o2Rem / 11.80),
+        pollRate: (flowFrac, t) => flowFrac * (t < 1250 ? 290 : 210)
+      }
+    };
+
+    const META_PRESETS = [
+      {
+        id: '5-3-5-rd',
+        label: '5-3-5 Zero-Warning RD Hybrid (227.9 MMF/s)',
+        nB: 5, nM: 5, nI2: 11, useMO: true,
+        // Stored Blade (1.1) -> Med order!
+        stages: [
+          { fuel: 'RD', flow: 34 },
+          { fuel: 'PH', flow: 120 },
+          { fuel: 'M',  flow: 120 }
+        ]
+      },
+      {
+        id: '5-16-6-clean',
+        label: '5-16-6 Max Clean Power (410.3 MMF/s · 0% Poll)',
+        nB: 5, nM: 6, nI2: 13, useMO: true,
+        stages: Array.from({ length: 16 }, () => ({ fuel: 'PH', flow: 120 }))
+      },
+      {
+        id: '5-8-6-clean',
+        label: '5-8-6 Compact Clean 300+ (318.7 MMF/s · 0% Poll)',
+        nB: 5, nM: 6, nI2: 13, useMO: true,
+        stages: Array.from({ length: 8 }, () => ({ fuel: 'PH', flow: 120 }))
+      },
+      {
+        id: '5-3-6-rd-ab',
+        label: '5-3-6 Diesel Afterburner (287.4 MMF/s)',
+        nB: 5, nM: 6, nI2: 13, useMO: true,
+        stages: [
+          { fuel: 'H',   flow: 120 },
+          { fuel: 'RD',  flow: 40 },
+          { fuel: 'E10', flow: 120 }
+        ]
+      },
+      {
+        id: '5-3-6-lg-ab',
+        label: '5-3-6 E10 + Leaded Afterburner (295.3 MMF/s)',
+        nB: 5, nM: 6, nI2: 13, useMO: true,
+        stages: [
+          { fuel: 'H',   flow: 120 },
+          { fuel: 'LG',  flow: 55 },
+          { fuel: 'E10', flow: 120 }
+        ]
+      },
+      {
+        id: '5-4-5-valve',
+        label: '5-4-5 No-LA Valve Gas Hybrid (208.1 MMF/s)',
+        nB: 5, nM: 5, nI2: 11, useMO: true,
+        stages: [
+          { fuel: 'PH', flow: 60 },
+          { fuel: 'PH', flow: 120 },
+          { fuel: 'M',  flow: 120 },
+          { fuel: 'M',  flow: 120 }
+        ]
+      },
+      {
+        id: '4-4-4-oil-rig',
+        label: '4-4-4 Liquid Test Carrier Rig (H <- Test <- M <- M)',
+        nB: 4, nM: 4, nI2: 9, useMO: true,
+        stages: [
+          { fuel: 'H',  flow: 120 },
+          { fuel: 'LO', flow: 35 },
+          { fuel: 'M',  flow: 120 },
+          { fuel: 'M',  flow: 120 }
+        ]
+      },
+      {
+        id: '4-3-4-starter',
+        label: '4-3-4 Starter Pure Methane (87.3 MMF/s)',
+        nB: 4, nM: 4, nI2: 9, useMO: true,
+        stages: [
+          { fuel: 'M', flow: 120 },
+          { fuel: 'M', flow: 120 },
+          { fuel: 'M', flow: 120 }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+     * 2. STATE & SAFE LOCALSTORAGE PERSISTENCE
+     * ========================================================================= */
+    const STORAGE_KEYS = {
+      CURRENT: 'ind_gt_calc_current_v1',
+      SAVED:   'ind_gt_calc_saved_builds_v1',
+      THEME:   'ind_gt_calc_theme_v1'
+    };
+
+    function safeGetStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (_e) {
+        // Ignore storage quota / sandbox restrictions gracefully
+      }
+    }
+
+    let nextStageUid = 1;
+    function makeStage(fuel = 'M', flow = 120) {
+      return { uid: nextStageUid++, fuel, flow };
+    }
+
+    let appState = {
+      nB: 5,
+      nM: 5,
+      nI2: 11,
+      useMO: true,
+      // Ordered Blade (1.1 at index 0) -> Medium Compressor (bottom)
+      stages: [
+        makeStage('RD', 34),
+        makeStage('PH', 120),
+        makeStage('M', 120)
+      ]
+    };
+
+    let savedBuilds = [];
+    let refCategoryFilter = 'ALL';
+    let dragSrcIndex = null;
+
+    function loadInitialState() {
+      const savedTheme = safeGetStorage(STORAGE_KEYS.THEME);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        setTheme(savedTheme, false);
+      } else {
+        setTheme('dark', false);
+      }
+
+      const rawCurrent = safeGetStorage(STORAGE_KEYS.CURRENT);
+      if (rawCurrent) {
+        try {
+          const parsed = JSON.parse(rawCurrent);
+          if (parsed && Array.isArray(parsed.stages) && parsed.stages.length > 0) {
+            appState.nB = clampInt(parsed.nB, 1, 15, 5);
+            appState.nM = clampInt(parsed.nM, 1, 7, 5);
+            appState.nI2 = clampInt(parsed.nI2, 0, 40, 11);
+            appState.useMO = Boolean(parsed.useMO);
+            appState.stages = parsed.stages.slice(0, 35).map(s => makeStage(
+              (s.fuel === '-' || FUELS_CONFIG[s.fuel]) ? s.fuel : 'M',
+              clampNum(s.flow, 0, 120, 120)
+            ));
+          }
+        } catch (_e) {}
+      }
+
+      const rawSaved = safeGetStorage(STORAGE_KEYS.SAVED);
+      if (rawSaved) {
+        try {
+          const list = JSON.parse(rawSaved);
+          if (Array.isArray(list)) savedBuilds = list;
+        } catch (_e) {}
+      }
+    }
+
+    function persistCurrentState() {
+      const payload = {
+        nB: appState.nB,
+        nM: appState.nM,
+        nI2: appState.nI2,
+        useMO: appState.useMO,
+        stages: appState.stages.map(s => ({ fuel: s.fuel, flow: s.flow }))
+      };
+      safeSetStorage(STORAGE_KEYS.CURRENT, JSON.stringify(payload));
+    }
+
+    function persistSavedBuilds() {
+      safeSetStorage(STORAGE_KEYS.SAVED, JSON.stringify(savedBuilds));
+    }
+
+    function clampInt(val, min, max, fallback) {
+      const n = parseInt(val, 10);
+      if (Number.isNaN(n)) return fallback;
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function clampNum(val, min, max, fallback) {
+      const n = parseFloat(val);
+      if (Number.isNaN(n)) return fallback;
+      return Math.max(min, Math.min(max, n));
+    }
+
+    /* =========================================================================
+     * 3. THERMODYNAMIC SIMULATION ENGINE (Med Comp -> Blade 1.1)
+     * ========================================================================= */
+    function simulateTurbine(state) {
+      const nB = state.nB;
+      const nM = state.nM;
+      const nI2 = state.nI2;
+      const useMO = state.useMO;
+
+      const optI2 = 2 * (1 + nM) - 1;
+      const alpha = Math.min(1, (nI2 + 1) / (2 * (1 + nM)));
+
+      const tier = COMPRESSOR_TIERS[nM] || {
+        p0: Math.exp(-1.077 + 0.569 * nM + 0.0075 * nM * nM),
+        t0: 293.15 * Math.pow(Math.exp(-1.077 + 0.569 * nM + 0.0075 * nM * nM) / 0.1, 2 / 7) - 273.15,
+        o2: 1.42 * Math.pow(1.38, nM),
+        sAir: Math.pow((1 + nM) / 5, 0.68),
+        mAir: 0.387 * Math.pow((1 + nM) / 5, 1.15),
+        loss: 231.44 * Math.pow((1 + nM) / 5, 2.5)
+      };
+
+      const p0 = tier.p0;
+      const t0 = tier.t0;
+      const sAir = tier.sAir * Math.pow(alpha, 0.8);
+      const o2Init = tier.o2 * alpha;
+
+      // Identify active stages; stages array is ordered top (1.1 Blade) -> bottom (Med Comp)
+      const stageResults = new Array(state.stages.length);
+      const activeIndices = [];
+      for (let i = 0; i < state.stages.length; i++) {
+        if (state.stages[i].fuel !== '-') {
+          activeIndices.push(i);
+        }
+      }
+
+      const nC = activeIndices.length;
+
+      // Assign Game IDs from top (1.1) to bottom (1.nC)
+      activeIndices.forEach((rowIdx, posFromTop) => {
+        stageResults[rowIdx] = { gameId: `1.${posFromTop + 1}` };
+      });
+
+      let o2Rem = o2Init;
+      let mNoO2 = 0;
+      let tRun = t0;
+      let totalPoll = 0;
+      let totalFlow = 0;
+      let usesEstimatedFuel = false;
+      const flowByFuel = {};
+
+      // Iterate upstream -> downstream: from bottom-most active chamber (Med Comp) up to top (1.1 Blade)
+      for (let k = activeIndices.length - 1; k >= 0; k--) {
+        const rowIdx = activeIndices[k];
+        const st = state.stages[rowIdx];
+        const cfg = FUELS_CONFIG[st.fuel];
+        const stepFromMed = (activeIndices.length - 1) - k;
+
+        const pIn = Math.round(p0 * Math.pow(0.9501, stepFromMed) * 100) / 100;
+        const tIn = tRun;
+        const flow = clampNum(st.flow, 0, 120, 0);
+        const flowFrac = flow / 120;
+
+        if (!cfg.verified) usesEstimatedFuel = true;
+
+        const o2Needed = flowFrac * cfg.o2Cost;
+        const maxNoLAFlow = Math.min(120, Math.floor((o2Rem / cfg.o2Cost) * 120));
+
+        const hasLA = o2Rem < (o2Needed - 0.001);
+        const hasCT = cfg.isCT(tIn, pIn);
+        const hasCP = cfg.isCP(pIn);
+
+        const warnings = [];
+        if (hasLA) warnings.push('LA');
+        if (hasCT) warnings.push('CT');
+        if (hasCP) warnings.push('CP');
+
+        const mNoO2Next = (o2Rem <= 0.05) ? (mNoO2 + flowFrac) : 0;
+        const effFlow = Math.min(flowFrac, o2Rem / cfg.o2Cost);
+
+        const cpMult = (hasCP && !(cfg.skipColdCPMult && hasCT)) ? 0.55 : 1.0;
+        const heatRaw = cfg.heatRaw(effFlow, tIn);
+        const excessCool = cfg.excessCool(flowFrac, effFlow, mNoO2Next, o2Rem);
+
+        const tOut = tIn + cpMult * (heatRaw / sAir) + excessCool;
+        const dT = tOut - tIn;
+        const poll = cfg.pollRate(flowFrac, tIn);
+
+        o2Rem = Math.max(0, o2Rem - o2Needed);
+        mNoO2 = mNoO2Next;
+        tRun = tOut;
+        totalPoll += poll;
+        totalFlow += flow;
+        flowByFuel[st.fuel] = (flowByFuel[st.fuel] || 0) + flow;
+
+        stageResults[rowIdx] = {
+          active: true,
+          gameId: stageResults[rowIdx].gameId,
+          pIn,
+          tIn,
+          tOut,
+          dT,
+          poll,
+          warnings,
+          maxNoLAFlow,
+          verified: cfg.verified
+        };
+      }
+
+      // Fill disabled rows
+      for (let i = 0; i < state.stages.length; i++) {
+        if (!stageResults[i]) {
+          stageResults[i] = { active: false, gameId: '—' };
+        }
+      }
+
+      const pBlade = Math.round(p0 * Math.pow(0.9501, nC) * 100) / 100;
+      const tBlade = tRun;
+
+      let mFuel = 0;
+      Object.keys(flowByFuel).forEach(code => {
+        const cfg = FUELS_CONFIG[code];
+        if (cfg) {
+          mFuel += cfg.massCoeff * (flowByFuel[code] / 120);
+        }
+      });
+
+      const mAir = tier.mAir * Math.pow(alpha, 0.845);
+      const eAvail = (mAir + mFuel) * (tBlade + 273.15) * (1 - Math.pow(Math.max(0.1, pBlade) / 0.1, -2 / 7));
+      const loss = 12.093 * nB + tier.loss * Math.pow(alpha, 0.78) + (0.04 / 1.4) * Math.max(0, nI2 - optI2);
+
+      const rawPower = (eAvail * (1 - Math.pow(0.478, nB)) - loss) * (useMO ? 1.4 : 1.0);
+      const tripped = nC === 0 || rawPower <= 0;
+      const netPower = Math.max(0, rawPower);
+      const oilUse = useMO ? (Math.round(netPower * 100) / 100) / 70 : 0;
+
+      const totalParts = nB + nC + nM + nI2 + 3;
+
+      return {
+        optI2,
+        alpha,
+        p0,
+        t0,
+        o2Init,
+        o2Used: o2Init - o2Rem,
+        o2Rem,
+        nC,
+        totalParts,
+        pBlade,
+        tBlade,
+        netPower,
+        tripped,
+        oilUse,
+        totalPoll,
+        totalFlow,
+        flowByFuel,
+        usesEstimatedFuel,
+        stageResults
+      };
+    }
+
+    /* =========================================================================
+     * 4. UI RENDERING & INTERACTIONS
+     * ========================================================================= */
+    function setTheme(theme, save = true) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (theme === 'dark') {
+        sun.style.display = 'block';
+        moon.style.display = 'none';
+      } else {
+        sun.style.display = 'none';
+        moon.style.display = 'block';
+      }
+      if (save) safeSetStorage(STORAGE_KEYS.THEME, theme);
+    }
+
+    function buildFuelOptionsHTML(selectedCode) {
+      const groups = [
+        { label: 'Gas Fuels (Verified)', codes: ['PH', 'M', 'H', 'NGL', 'WFG', 'TG', 'RG'] },
+        { label: 'Gasoline Liquids (Verified)', codes: ['E10', 'GAS', 'LG'] },
+        { label: 'Diesel Liquids (Verified)', codes: ['RD', 'D', 'PQD', 'CD'] },
+        { label: 'Oil Liquids (Pending Test — Est.)', codes: ['LO', 'HO', 'CO', 'FO'] }
+      ];
+
+      let html = `<option value="-" ${selectedCode === '-' ? 'selected' : ''}>— Bypass / Disabled (-)</option>`;
+      groups.forEach(g => {
+        html += `<optgroup label="${g.label}">`;
+        g.codes.forEach(code => {
+          const f = FUELS_CONFIG[code];
+          const suffix = f.verified ? '' : ' [Est.]';
+          const sel = selectedCode === code ? 'selected' : '';
+          html += `<option value="${code}" ${sel}>${code} — ${f.name}${suffix}</option>`;
+        });
+        html += `</optgroup>`;
+      });
+      return html;
+    }
+
+    function renderAll() {
+      const sim = simulateTurbine(appState);
+
+      // Sync Hardware Inputs
+      document.getElementById('bladesRange').value = Math.min(10, appState.nB);
+      document.getElementById('bladesInput').value = appState.nB;
+      document.getElementById('medRange').value = appState.nM;
+      document.getElementById('medInput').value = appState.nM;
+      document.getElementById('intakeRange').value = Math.min(20, appState.nI2);
+      document.getElementById('intakeInput').value = appState.nI2;
+      document.getElementById('oilToggle').checked = appState.useMO;
+      document.getElementById('optIntakeLabel').textContent = sim.optI2;
+
+      const ratioText = `${appState.nB} - ${sim.nC} - ${appState.nM}`;
+      document.getElementById('ratioBadge').textContent = ratioText;
+      document.getElementById('diagRatio').textContent = ratioText;
+
+      // Parts diagnostic
+      const diagParts = document.getElementById('diagParts');
+      if (sim.totalParts <= 50) {
+        diagParts.className = 'badge badge-ok';
+        diagParts.textContent = `${sim.totalParts} / 50 OK`;
+      } else {
+        diagParts.className = 'badge badge-err';
+        diagParts.textContent = `${sim.totalParts} / 50 OVER CAP!`;
+      }
+
+      // Airflow diagnostic
+      const diagAir = document.getElementById('diagAir');
+      if (appState.nI2 === sim.optI2) {
+        diagAir.className = 'badge badge-ok';
+        diagAir.textContent = '100% Optimal';
+      } else if (appState.nI2 < sim.optI2) {
+        diagAir.className = 'badge badge-warn';
+        diagAir.textContent = `Under-fed (${(sim.alpha * 100).toFixed(1)}%)`;
+      } else {
+        const drag = (0.04 * (appState.nI2 - sim.optI2)).toFixed(2);
+        diagAir.className = 'badge badge-warn';
+        diagAir.textContent = `Over-cap (-${drag} MMF/s)`;
+      }
+
+      document.getElementById('diagO2').textContent = `${sim.o2Used.toFixed(2)} / ${sim.o2Init.toFixed(2)}x`;
+
+      // Primary KPIs
+      const kpiPower = document.getElementById('kpiPower');
+      const kpiPowerSub = document.getElementById('kpiPowerSub');
+      kpiPower.textContent = sim.netPower.toFixed(2);
+      if (sim.tripped) {
+        kpiPowerSub.innerHTML = `<span class="badge badge-err">TRIPPED — Insufficient Torque</span>`;
+      } else {
+        kpiPowerSub.textContent = appState.useMO
+          ? `Synced at 3600 RPM (×1.40 Oil boost)`
+          : `Synced at 3600 RPM (No Machine Oil)`;
+      }
+
+      document.getElementById('kpiPoll').textContent = sim.totalPoll.toFixed(2);
+      document.getElementById('kpiOil').textContent = sim.oilUse.toFixed(2);
+
+      // Compact Secondary Bar (Blade Inlet Gas + Flow Breakdown)
+      document.getElementById('metaBladeGas').textContent =
+        `${sim.tBlade.toFixed(1)} °C @ ${sim.pBlade.toFixed(2)} MPa`;
+      document.getElementById('metaStages').textContent = String(sim.nC);
+      document.getElementById('metaTotalFlow').textContent = `${Math.round(sim.totalFlow * 10) / 10} L/s`;
+
+      const pillsEl = document.getElementById('fuelSummaryPills');
+      const activeFuelCodes = Object.keys(sim.flowByFuel);
+      if (activeFuelCodes.length === 0) {
+        pillsEl.innerHTML = `<span class="badge badge-neutral">No active fuel</span>`;
+      } else {
+        pillsEl.innerHTML = activeFuelCodes.map(code => {
+          const val = Math.round(sim.flowByFuel[code] * 10) / 10;
+          return `<span class="badge badge-neutral">${code}: ${val} L/s</span>`;
+        }).join('');
+      }
+
+      document.getElementById('estWarningBanner').style.display = sim.usesEstimatedFuel ? 'inline-flex' : 'none';
+      document.getElementById('compOutletReadout').textContent =
+        `${sim.p0.toFixed(2)} MPa · ${sim.t0.toFixed(1)} °C · ${sim.o2Init.toFixed(2)}x O₂`;
+
+      renderChambers(sim);
+      persistCurrentState();
+    }
+
+    function renderChambers(sim) {
+      const container = document.getElementById('chamberList');
+      container.innerHTML = '';
+
+      if (appState.stages.length === 0) {
+        container.innerHTML = `<div class="empty-state">No combustion chambers configured. Click "+ Add Stage" to add a chamber.</div>`;
+        return;
+      }
+
+      appState.stages.forEach((stage, idx) => {
+        const res = sim.stageResults[idx];
+        const row = document.createElement('div');
+        row.className = 'chamber-row' + (res.active ? '' : ' is-disabled');
+        row.dataset.index = idx;
+
+        // Build warning badges
+        let warnHTML = '';
+        if (!res.active) {
+          warnHTML = `<span class="badge badge-neutral">OFF</span>`;
+        } else {
+          if (res.warnings.length === 0) {
+            warnHTML += `<span class="badge badge-ok">OK</span>`;
+          } else {
+            res.warnings.forEach(w => {
+              const cls = w === 'LA' ? 'badge-err' : w === 'CP' ? 'badge-cp' : 'badge-warn';
+              warnHTML += `<span class="badge ${cls}">${w}</span>`;
+            });
+          }
+          if (!res.verified) {
+            warnHTML += `<span class="badge badge-warn" title="Estimated placeholder values pending in-game test">EST</span>`;
+          }
+        }
+
+        const dtSign = res.active && res.dT >= 0 ? '+' : '';
+        const teleHTML = res.active
+          ? `<span class="tele-main">${res.tIn.toFixed(1)} → ${res.tOut.toFixed(1)} °C (${dtSign}${res.dT.toFixed(1)})</span>
+             <span class="tele-sub">${res.pIn.toFixed(2)} MPa · Poll: ${res.poll.toFixed(2)}%/hr</span>`
+          : `<span class="tele-sub">Bypassed slot</span>`;
+
+        const showMaxBtn = res.active && res.warnings.includes('LA') && res.maxNoLAFlow >= 0;
+
+        row.innerHTML = `
+          <div class="drag-controls">
+            <span class="drag-handle" draggable="true" title="Drag to reorder chamber" aria-label="Drag handle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="9" cy="5" r="2"></circle><circle cx="15" cy="5" r="2"></circle>
+                <circle cx="9" cy="12" r="2"></circle><circle cx="15" cy="12" r="2"></circle>
+                <circle cx="9" cy="19" r="2"></circle><circle cx="15" cy="19" r="2"></circle>
+              </svg>
+            </span>
+            <div class="move-btns">
+              <button type="button" class="move-btn" data-action="up" ${idx === 0 ? 'disabled' : ''} title="Move up toward Blades (1.1)" aria-label="Move stage up">▲</button>
+              <button type="button" class="move-btn" data-action="down" ${idx === appState.stages.length - 1 ? 'disabled' : ''} title="Move down toward Med Compressor" aria-label="Move stage down">▼</button>
+            </div>
+          </div>
+
+          <div class="game-id" title="In-game chamber monitor ID">${res.gameId}</div>
+
+          <div>
+            <select class="select-input stage-fuel-select" aria-label="Stage fuel">${buildFuelOptionsHTML(stage.fuel)}</select>
+          </div>
+
+          <div class="chamber-flow-cell">
+            <input type="range" class="stage-flow-range" min="0" max="120" step="1" value="${stage.flow}" ${!res.active ? 'disabled' : ''} aria-label="Flow rate slider">
+            <input type="number" class="num-input stage-flow-input" min="0" max="120" step="1" value="${stage.flow}" ${!res.active ? 'disabled' : ''} aria-label="Flow rate L/s">
+            ${showMaxBtn ? `<button type="button" class="btn btn-sm stage-fix-la" title="Set max O2-safe flow (${res.maxNoLAFlow} L/s)">${res.maxNoLAFlow}</button>` : ''}
+          </div>
+
+          <div class="chamber-telemetry-cell">${teleHTML}</div>
+
+          <div class="chamber-warn-cell">${warnHTML}</div>
+
+          <div>
+            <button type="button" class="icon-btn icon-btn-sm icon-btn-danger stage-remove-btn" title="Remove stage" aria-label="Remove stage">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        // Wire events for this row
+        const fuelSelect = row.querySelector('.stage-fuel-select');
+        fuelSelect.addEventListener('change', (e) => {
+          appState.stages[idx].fuel = e.target.value;
+          renderAll();
+        });
+
+        const flowRange = row.querySelector('.stage-flow-range');
+        const flowInput = row.querySelector('.stage-flow-input');
+
+        flowRange.addEventListener('input', (e) => {
+          const v = clampNum(e.target.value, 0, 120, 0);
+          appState.stages[idx].flow = v;
+          renderAll();
+        });
+
+        flowInput.addEventListener('change', (e) => {
+          const v = clampNum(e.target.value, 0, 120, 0);
+          appState.stages[idx].flow = v;
+          renderAll();
+        });
+
+        const fixBtn = row.querySelector('.stage-fix-la');
+        if (fixBtn) {
+          fixBtn.addEventListener('click', () => {
+            appState.stages[idx].flow = res.maxNoLAFlow;
+            renderAll();
+          });
+        }
+
+        row.querySelector('[data-action="up"]').addEventListener('click', () => moveStage(idx, idx - 1));
+        row.querySelector('[data-action="down"]').addEventListener('click', () => moveStage(idx, idx + 1));
+        row.querySelector('.stage-remove-btn').addEventListener('click', () => {
+          appState.stages.splice(idx, 1);
+          renderAll();
+        });
+
+        // HTML5 Drag & Drop via handle
+        const handle = row.querySelector('.drag-handle');
+        handle.addEventListener('dragstart', (e) => {
+          dragSrcIndex = idx;
+          row.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', String(idx)); } catch (_err) {}
+        });
+
+        handle.addEventListener('dragend', () => {
+          dragSrcIndex = null;
+          row.classList.remove('dragging');
+          document.querySelectorAll('.chamber-row.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+
+        row.addEventListener('dragover', (e) => {
+          if (dragSrcIndex === null || dragSrcIndex === idx) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          row.classList.add('drag-over');
+        });
+
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('drag-over');
+        });
+
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over');
+          if (dragSrcIndex !== null && dragSrcIndex !== idx) {
+            const moved = appState.stages.splice(dragSrcIndex, 1)[0];
+            appState.stages.splice(idx, 0, moved);
+            dragSrcIndex = null;
+            renderAll();
+          }
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function moveStage(fromIdx, toIdx) {
+      if (toIdx < 0 || toIdx >= appState.stages.length) return;
+      const item = appState.stages.splice(fromIdx, 1)[0];
+      appState.stages.splice(toIdx, 0, item);
+      renderAll();
+    }
+
+    function renderPresetsAndSaved() {
+      const presetSelect = document.getElementById('presetSelect');
+      presetSelect.innerHTML = META_PRESETS.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+      renderSavedBuildsList();
+    }
+
+    function renderSavedBuildsList() {
+      const listEl = document.getElementById('savedBuildsList');
+      if (savedBuilds.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No custom builds saved in browser yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      savedBuilds.forEach((b, idx) => {
+        const item = document.createElement('div');
+        item.className = 'saved-item';
+        const activeCount = b.stages.filter(s => s.fuel !== '-').length;
+        item.innerHTML = `
+          <div class="saved-item-info">
+            <div class="saved-item-name"></div>
+            <div class="saved-item-meta">${b.nB}-${activeCount}-${b.nM} · ${b.stages.map(s => s.fuel).join('-')}</div>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-sm load-saved-btn">Load</button>
+            <button type="button" class="icon-btn icon-btn-sm icon-btn-danger del-saved-btn" title="Delete saved build" aria-label="Delete saved build">×</button>
+          </div>
+        `;
+        item.querySelector('.saved-item-name').textContent = b.name;
+        item.querySelector('.load-saved-btn').addEventListener('click', () => {
+          appState.nB = clampInt(b.nB, 1, 15, 5);
+          appState.nM = clampInt(b.nM, 1, 7, 5);
+          appState.nI2 = clampInt(b.nI2, 0, 40, 11);
+          appState.useMO = Boolean(b.useMO);
+          appState.stages = b.stages.map(s => makeStage(s.fuel, s.flow));
+          renderAll();
+        });
+        item.querySelector('.del-saved-btn').addEventListener('click', () => {
+          savedBuilds.splice(idx, 1);
+          persistSavedBuilds();
+          renderSavedBuildsList();
+        });
+        listEl.appendChild(item);
+      });
+    }
+
+    function renderFuelReferenceTable() {
+      const tbody = document.getElementById('fuelRefBody');
+      const codes = Object.keys(FUELS_CONFIG).filter(code => {
+        if (refCategoryFilter === 'ALL') return true;
+        return FUELS_CONFIG[code].category === refCategoryFilter;
+      });
+
+      tbody.innerHTML = codes.map(code => {
+        const f = FUELS_CONFIG[code];
+        const statusBadge = f.verified
+          ? `<span class="badge badge-ok">Verified</span>`
+          : `<span class="badge badge-warn">Pending Test (Est.)</span>`;
+        return `
+          <tr>
+            <td><strong>${f.name}</strong></td>
+            <td><code>${f.code}</code></td>
+            <td>${f.category}</td>
+            <td class="num">${f.peakDT}</td>
+            <td>CT: ${f.ctRuleText} · CP: ${f.cpRuleText}</td>
+            <td class="num">${f.o2Cost.toFixed(2)}x</td>
+            <td class="num">${f.pollText}</td>
+            <td>${statusBadge} <span style="margin-left:6px; color:var(--muted);">${f.role}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+     * 5. EVENT BINDINGS & INIT
+     * ========================================================================= */
+    function bindGlobalEvents() {
+      // Theme icon button
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        setTheme(current === 'dark' ? 'light' : 'dark', true);
+      });
+
+      // Blades sync
+      const bladesRange = document.getElementById('bladesRange');
+      const bladesInput = document.getElementById('bladesInput');
+      bladesRange.addEventListener('input', (e) => {
+        appState.nB = clampInt(e.target.value, 1, 15, 5);
+        renderAll();
+      });
+      bladesInput.addEventListener('change', (e) => {
+        appState.nB = clampInt(e.target.value, 1, 15, 5);
+        renderAll();
+      });
+
+      // Medium Compressors sync (auto-adjust intake if previously at optimal!)
+      const medRange = document.getElementById('medRange');
+      const medInput = document.getElementById('medInput');
+      function updateMed(newMed) {
+        const prevOpt = 2 * (1 + appState.nM) - 1;
+        const wasOptimal = appState.nI2 === prevOpt;
+        appState.nM = clampInt(newMed, 1, 7, 5);
+        if (wasOptimal) {
+          appState.nI2 = 2 * (1 + appState.nM) - 1;
+        }
+        renderAll();
+      }
+      medRange.addEventListener('input', (e) => updateMed(e.target.value));
+      medInput.addEventListener('change', (e) => updateMed(e.target.value));
+
+      // Air Intake 2 sync
+      const intakeRange = document.getElementById('intakeRange');
+      const intakeInput = document.getElementById('intakeInput');
+      intakeRange.addEventListener('input', (e) => {
+        appState.nI2 = clampInt(e.target.value, 0, 40, 11);
+        renderAll();
+      });
+      intakeInput.addEventListener('change', (e) => {
+        appState.nI2 = clampInt(e.target.value, 0, 40, 11);
+        renderAll();
+      });
+
+      document.getElementById('setOptIntakeBtn').addEventListener('click', () => {
+        appState.nI2 = 2 * (1 + appState.nM) - 1;
+        renderAll();
+      });
+
+      // Machine Oil toggle
+      document.getElementById('oilToggle').addEventListener('change', (e) => {
+        appState.useMO = e.target.checked;
+        renderAll();
+      });
+
+      // Stage toolbar actions
+      document.getElementById('addStageTopBtn').addEventListener('click', () => {
+        if (appState.stages.length >= 35) return;
+        appState.stages.unshift(makeStage('PH', 120));
+        renderAll();
+      });
+
+      document.getElementById('addStageBottomBtn').addEventListener('click', () => {
+        if (appState.stages.length >= 35) return;
+        appState.stages.push(makeStage('M', 120));
+        renderAll();
+      });
+
+      document.getElementById('autoThrottleBtn').addEventListener('click', () => {
+        // Walk from Med Comp (bottom) to Blade 1.1 (top) and clamp each stage to remaining O2
+        const optAlpha = Math.min(1, (appState.nI2 + 1) / (2 * (1 + appState.nM)));
+        const tier = COMPRESSOR_TIERS[appState.nM];
+        let o2Rem = (tier ? tier.o2 : 1.42 * Math.pow(1.38, appState.nM)) * optAlpha;
+
+        for (let i = appState.stages.length - 1; i >= 0; i--) {
+          const st = appState.stages[i];
+          if (st.fuel === '-') continue;
+          const cfg = FUELS_CONFIG[st.fuel];
+          const maxFlow = Math.min(120, Math.floor((o2Rem / cfg.o2Cost) * 120));
+          if (st.flow > maxFlow) {
+            st.flow = Math.max(0, maxFlow);
+          }
+          o2Rem = Math.max(0, o2Rem - (st.flow / 120) * cfg.o2Cost);
+        }
+        renderAll();
+      });
+
+      // Presets & LocalStorage Save
+      document.getElementById('loadPresetBtn').addEventListener('click', () => {
+        const id = document.getElementById('presetSelect').value;
+        const preset = META_PRESETS.find(p => p.id === id);
+        if (!preset) return;
+        appState.nB = preset.nB;
+        appState.nM = preset.nM;
+        appState.nI2 = preset.nI2;
+        appState.useMO = preset.useMO;
+        appState.stages = preset.stages.map(s => makeStage(s.fuel, s.flow));
+        renderAll();
+      });
+
+      document.getElementById('saveBuildBtn').addEventListener('click', () => {
+        const nameInput = document.getElementById('saveBuildName');
+        const rawName = nameInput.value.trim();
+        const activeCount = appState.stages.filter(s => s.fuel !== '-').length;
+        const buildName = rawName || `Build ${appState.nB}-${activeCount}-${appState.nM}`;
+        savedBuilds.unshift({
+          name: buildName,
+          nB: appState.nB,
+          nM: appState.nM,
+          nI2: appState.nI2,
+          useMO: appState.useMO,
+          stages: appState.stages.map(s => ({ fuel: s.fuel, flow: s.flow }))
+        });
+        if (savedBuilds.length > 25) savedBuilds.pop();
+        nameInput.value = '';
+        persistSavedBuilds();
+        renderSavedBuildsList();
+      });
+
+      // Reference category filters
+      document.getElementById('fuelFilterPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        refCategoryFilter = btn.dataset.cat;
+        document.querySelectorAll('#fuelFilterPills .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderFuelReferenceTable();
+      });
+    }
+
+    // Boot application
+    loadInitialState();
+    renderPresetsAndSaved();
+    renderFuelReferenceTable();
+    bindGlobalEvents();
+    renderAll();
+  </script>
+</body>
+</html>
