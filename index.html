@@ -894,7 +894,7 @@
         </div>
         <div>
           <h1 class="brand-title">Industrialist v1.1 — Gas Turbine Calculator</h1>
-          <p class="brand-sub">Physics Engine v9 (Full 158-Row &amp; Long-Chain PH×23 Calibrated · All-OK Presets) · Blade (1.1) → Med</p>
+          <p class="brand-sub">Physics Engine v11 (True 1 L/s Sub-Stepping + Stream Cp · All 18 Fuels) · Blade (1.1) → Med</p>
         </div>
       </div>
 
@@ -1051,6 +1051,7 @@
             <div class="meta-inline-group">
               <span class="meta-kv">Blade Inlet Gas: <strong id="metaBladeGas">1575.1 °C @ 6.02 MPa</strong></span>
               <span class="meta-kv">Chambers (n_C): <strong id="metaStages">3</strong></span>
+              <span class="meta-kv">Stream Cp: <strong id="metaStreamCp">1.18x</strong></span>
               <span class="meta-kv">Total Fuel Flow: <strong id="metaTotalFlow">274 L/s</strong></span>
             </div>
             <div id="fuelSummaryPills" class="flow-pills"></div>
@@ -1062,23 +1063,24 @@
           <div class="stage-toolbar">
             <div>
               <h2 id="stages-heading" class="card-title" style="margin-bottom:2px;">Per-Stage Combustion Chambers (Blade 1.1 → Med Comp)</h2>
-              <div class="control-hint">Switch between Engineering (T_in → T_out) and exact In-Game Monitor readout (rounded MPa &amp; T_in).</div>
+              <div class="control-hint">Switch between Statistics (T_in → T_out, T_comb, Poll) and In-Game Monitor readout (rounded MPa &amp; T_in).</div>
             </div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
               <div class="seg-toggle" role="group" aria-label="Telemetry display mode">
-                <button id="viewEngBtn" class="seg-btn active" type="button">Engineering</button>
+                <button id="viewEngBtn" class="seg-btn active" type="button">Statistics</button>
                 <button id="viewGameBtn" class="seg-btn" type="button">In-Game Monitor</button>
               </div>
               <button id="autoFixAllBtn" class="btn btn-sm" type="button" title="Throttle stages to clear both LA and upper CT warnings">Auto-Fix All</button>
               <button id="autoThrottleBtn" class="btn btn-sm" type="button" title="Throttle stages that exceed available O2">Auto-Fix LA</button>
               <button id="addStageTopBtn" class="btn btn-sm btn-primary" type="button">+ Add Stage (1.1)</button>
               <button id="addStageBottomBtn" class="btn btn-sm" type="button">+ Add Pre-Heater (Med)</button>
+              <button id="clearChambersBtn" class="btn btn-sm" type="button" title="Remove all combustion chambers">Clear Combustion</button>
             </div>
           </div>
 
           <div class="direction-banner">
             <span>▲ <strong>Turbine Blades Side (Chamber 1.1)</strong> — Final hot gas exits into blades</span>
-            <span class="badge badge-neutral">Gauge P: 0.10 + 0.95×(P−0.10) · CT: T_comb = (T_in+T_out)/2</span>
+            <span class="badge badge-neutral">1 L/s Sub-Stepping + Stream Cp · Gauge P: 0.10 + 0.95×(P−0.10)</span>
           </div>
 
           <div id="chamberList" class="chamber-list"></div>
@@ -1120,7 +1122,7 @@
             </table>
           </div>
           <p class="est-note">
-            * Physics Engine v9: Verified across all 158 master test rows — including long-chain enthalpy dilution (<code>PH×23</code>, <code>6-22-7</code>, <code>M×10</code>), exact <code>9.00 MMF/s</code> blade drag across 2–6 blades, gauge-pressure drop <code>P = 0.10 + 0.95×(P−0.10)</code>, exact <code>6M = 9.381x</code> O₂ pool, and round mid-chamber <code>T_comb</code> rules.
+            * Physics Engine v11: True <code>1 L/s</code> sub-step integration with cumulative gas-stream heat capacity (<code>Stream Cp</code>), pressure-shifted dissociation ceilings <code>T_ceil(MPa)</code>, exact 2–6 blade stage extraction curve, gauge-pressure drop <code>P = 0.10 + 0.95×(P−0.10)</code>, and round mid-chamber <code>T_comb = (T_in+T_out)/2</code> rules.
           </p>
         </section>
       </div>
@@ -1248,15 +1250,16 @@
   </script>
 
   <!-- ========================================================================
-       BLOCK 2: PHYSICS ENGINE v9 (158-ROW & LONG-CHAIN CALIBRATED) & UI
+       BLOCK 2: PHYSICS ENGINE v11 (TRUE 1 L/s SUB-STEPPING + STREAM Cp) & UI
        ======================================================================== -->
   <script id="turbine-app">
     const KELVIN_OFFSET = 273.15;
     const AMBIENT_MPA = 0.10;
     const GAUGE_RETENTION = 0.95;
     const BASE_CHAMBER_O2_CAP = 6.60;
-    // Exact 9.00 MMF/s with MO (= 6.43 NoMO) proven by Blade-636 & Ultra-4/6
     const BLADE_DRAG_NOMO = 6.43;
+
+    const VERIFIED_BLADE_CURVE = [0, 0.3400, 0.6744, 0.8561, 0.9508, 0.9852, 0.9945];
 
     const toKelvin = (degC) => degC + KELVIN_OFFSET;
     const roundHalfUp1 = (x) => Math.floor(x * 10 + 0.5000001) / 10;
@@ -1269,7 +1272,6 @@
       return AMBIENT_MPA + (p0 - AMBIENT_MPA) * Math.pow(GAUGE_RETENTION, steps);
     }
 
-    // Round compressor outlet pressures P_0, exact 6M=9.381x O2 pool, and offset shaftDrag for BLADE_DRAG_NOMO=6.43
     const COMPRESSOR_STAGES = {
       1: { pOut: 0.58,  tOut: 214.9,  baseO2: 1.720, sAir: 0.475, massCoeff: 0.1750, shaftDrag: 22.98 },
       2: { pOut: 1.12,  tOut: 308.1,  baseO2: 2.700, sAir: 0.655, massCoeff: 0.2015, shaftDrag: 59.03 },
@@ -1283,80 +1285,80 @@
     const FUELS_CONFIG = {
       "-": {
         code: "-", name: "Empty Chamber (N/a)", category: "None",
-        o2Mult: 0, minMPa: 0, minTComb: -Infinity, maxTComb: Infinity, massAdd: 0
+        o2Mult: 0, minMPa: 0, minTComb: -Infinity, maxTComb: Infinity, massAdd: 0, cpAdd: 0
       },
 
       // --- 7 Verified Gas Fuels ---
       PH: {
         code: "PH", name: "Pressurized Hydrogen", category: "Gas",
         o2Mult: 2.375, minMPa: 1.7, minTComb: 800, maxTComb: 1400, highPThreshold: 5.0,
-        massAdd: 0.01428, lowPMassAdd: 0.01185, unburnedMassAdd: 0.01368, peakDT: "+429 °C",
-        ctText: "T_comb <800 or ≥1400°C", cpText: "<1.70 MPa",
+        massAdd: 0.01428, lowPMassAdd: 0.01185, unburnedMassAdd: 0.01360, cpAdd: 0.016,
+        peakDT: "+429 °C", ctText: "T_comb <800 or ≥1400°C", cpText: "<1.70 MPa",
         pollText: "0.00%/hr", role: "#1 Clean Fuel (2.375x O₂ · 474 L/s max on 6M)"
       },
       M: {
         code: "M", name: "Methane", category: "Gas",
         o2Mult: 1.00, minMPa: 0.4, minTComb: -Infinity, maxTComb: 1050,
-        massAdd: 0.0052, unburnedMassAdd: 0.0048, peakDT: "+255 °C",
-        ctText: "T_comb ≥1050 °C", cpText: "<0.40 MPa",
+        massAdd: 0.0052, unburnedMassAdd: 0.0048, cpAdd: 0.008,
+        peakDT: "+255 °C", ctText: "T_comb ≥1050 °C", cpText: "<0.40 MPa",
         pollText: "2.64 – 4.4%/hr", role: "Standard 1.00x O₂ pre-heater gas"
       },
       H: {
         code: "H", name: "Hydrogen", category: "Gas",
         o2Mult: 0.12, noLAWarn: true, noO2Throttle: true, minMPa: 0.4, minTComb: 852, maxTComb: 1400,
-        massAdd: 0.00142, peakDT: "+60.3 °C",
-        ctText: "T_comb <852 (1125K) or ≥1400 °C", cpText: "<0.40 MPa",
+        massAdd: 0.00142, cpAdd: 0.003,
+        peakDT: "+60.3 °C", ctText: "T_comb <852 (1125K) or ≥1400 °C", cpText: "<0.40 MPa",
         pollText: "0.00%/hr", o2Note: "0.12x (Never LA)", role: "Linear +60.3°C clean boost (never LA)"
       },
       NGL: {
         code: "NGL", name: "Natural Gas Liquids", category: "Gas",
         o2Mult: 1.25, minMPa: 0.4, minTComb: -Infinity, maxTComb: 950,
-        massAdd: 0.0135, peakDT: "+204.7 °C",
-        ctText: "T_comb ≥950 °C", cpText: "<0.40 MPa",
+        massAdd: 0.0135, cpAdd: 0.018,
+        peakDT: "+204.7 °C", ctText: "T_comb ≥950 °C", cpText: "<0.40 MPa",
         pollText: "9.2 – 15.1%/hr", role: "Heavy gas (+131.2°C @60, +204.7°C @120)"
       },
       WFG: {
         code: "WFG", name: "Water-Free Gas", category: "Gas",
         o2Mult: 0.71, minMPa: 0.4, minTComb: -Infinity, maxTComb: 1100,
-        massAdd: 0.0045, peakDT: "+93.4 °C",
-        ctText: "T_comb ≥1100 °C", cpText: "<0.40 MPa",
+        massAdd: 0.0045, cpAdd: 0.007,
+        peakDT: "+93.4 °C", ctText: "T_comb ≥1100 °C", cpText: "<0.40 MPa",
         pollText: "7.2 – 8.7%/hr", role: "Dry gas; low O₂ cost (0.71x)"
       },
       TG: {
         code: "TG", name: "Tail Gas", category: "Gas",
         o2Mult: 0.74, minMPa: 0.4, minTComb: -Infinity, maxTComb: 860,
-        massAdd: 0.0045, peakDT: "+105.4 °C",
-        ctText: "T_comb ≥860 °C (No lower CT)", cpText: "<0.40 MPa",
+        massAdd: 0.0045, cpAdd: 0.007,
+        peakDT: "+105.4 °C", ctText: "T_comb ≥860 °C (No lower CT)", cpText: "<0.40 MPa",
         pollText: "17.0 / 25.3%/hr", role: "Refinery tail gas (<860°C T_comb)"
       },
       RG: {
         code: "RG", name: "Raw Gas", category: "Gas",
         o2Mult: 0.85, minMPa: 0.4, minTComb: -Infinity, maxTComb: 1050,
-        massAdd: 0.0045, peakDT: "+11.0 °C (@1029°C)",
-        ctText: "T_comb ≥1050 °C", cpText: "<0.40 MPa",
+        massAdd: 0.0045, cpAdd: 0.008,
+        peakDT: "+11.0 °C (@1029°C)", ctText: "T_comb ≥1050 °C", cpText: "<0.40 MPa",
         pollText: "13.1 – 13.9%/hr", role: "Unrefined wet gas (0.85x O₂)"
       },
 
       // --- 3 Verified Gasoline Fuels ---
       E10: {
         code: "E10", name: "Gasoline E10", category: "Gasoline",
-        o2Mult: 6.591, o2Exp: 0.355, minMPa: 0.4, minTComb: 950, maxTComb: Infinity, minInletIgnite: 880,
-        massAdd: 0.0279, coldMassAdd: 0.044, peakDT: "+537.5 °C",
-        ctText: "T_comb <950 °C", cpText: "<0.40 MPa",
+        o2Mult: 6.591, coldO2Mult: 5.90, o2Exp: 0.355, minMPa: 0.4, minTComb: 950, maxTComb: Infinity, minInletIgnite: 880,
+        massAdd: 0.0279, coldMassAdd: 0.038, cpAdd: 0.032,
+        peakDT: "+537.5 °C", ctText: "T_comb <950 °C", cpText: "<0.40 MPa",
         pollText: "70.37 / 128%/hr", role: "#1 Liquid Starter (auto-ignites ≥6 Med)"
       },
       GAS: {
         code: "GAS", name: "Gasoline (Regular)", category: "Gasoline",
-        o2Mult: 6.18, minMPa: 0.4, minTComb: 1050, maxTComb: Infinity, minInletIgnite: 965,
-        massAdd: 0.0245, coldMassAdd: 0.044, peakDT: "+177°C (@54 L/s)",
-        ctText: "T_comb <1050 °C", cpText: "<0.40 MPa",
+        o2Mult: 6.18, coldO2Mult: 7.05, minMPa: 0.4, minTComb: 1050, maxTComb: Infinity, minInletIgnite: 965,
+        massAdd: 0.0245, coldMassAdd: 0.038, cpAdd: 0.030,
+        peakDT: "+177°C (@54 L/s)", ctText: "T_comb <1050 °C", cpText: "<0.40 MPa",
         pollText: "95.7 / 146.8%/hr", role: "54 L/s max after E10(120) on 6M"
       },
       LG: {
         code: "LG", name: "Leaded Gasoline", category: "Gasoline",
-        o2Mult: 5.14, coldO2Mult: 5.14, o2CapOverride: 3.85, minMPa: 0.4, minTComb: 1350, maxTComb: Infinity, minInletIgnite: 1250,
-        massAdd: 0.0225, coldMassAdd: 0.045, peakDT: "+309°C (@65 L/s)",
-        ctText: "T_comb <1350 °C", cpText: "<0.40 MPa",
+        o2Mult: 5.14, coldO2Mult: 5.90, o2CapOverride: 3.85, minMPa: 0.4, minTComb: 1350, maxTComb: Infinity, minInletIgnite: 1250,
+        massAdd: 0.0225, coldMassAdd: 0.038, cpAdd: 0.028,
+        peakDT: "+309°C (@65 L/s)", ctText: "T_comb <1350 °C", cpText: "<0.40 MPa",
         pollText: "254–281 / 432%/hr", role: "#1 High-Temp Pre-Heater (65 L/s max on 6M)"
       },
 
@@ -1364,29 +1366,29 @@
       RD: {
         code: "RD", name: "Refined Diesel", category: "Diesel",
         o2Mult: 7.90, minMPa: 5.0, minTComb: 1400, maxTComb: Infinity, minInletIgnite: 1280,
-        dieselScale: 1.40, massAdd: 0.0352, coldMassAdd: 0.056, peakDT: "+268.5°C (@40 L/s)",
-        ctText: "T_comb <1400 °C", cpText: "<5.00 MPa",
+        dieselScale: 1.40, massAdd: 0.0352, coldMassAdd: 0.032, cpAdd: 0.036,
+        peakDT: "+268.5°C (@40 L/s)", ctText: "T_comb <1400 °C", cpText: "<5.00 MPa",
         pollText: "96.0 / 146.9%/hr", role: "#1 Diesel Afterburner (×1.40 D heat · 40 L/s max)"
       },
       D: {
         code: "D", name: "Diesel", category: "Diesel",
         o2Mult: 7.90, minMPa: 5.0, minTComb: 1450, maxTComb: Infinity, minInletIgnite: 1330,
-        dieselScale: 1.00, massAdd: 0.0328, coldMassAdd: 0.056, peakDT: "+192.7°C (@40 L/s)",
-        ctText: "T_comb <1450 °C", cpText: "<5.00 MPa",
+        dieselScale: 1.00, massAdd: 0.0328, coldMassAdd: 0.032, cpAdd: 0.036,
+        peakDT: "+192.7°C (@40 L/s)", ctText: "T_comb <1450 °C", cpText: "<5.00 MPa",
         pollText: "105.1 / 155.5%/hr", role: "1.00x Diesel baseline (40 L/s max on 6M)"
       },
       PQD: {
         code: "PQD", name: "Poor Quality Diesel", category: "Diesel",
         o2Mult: 7.90, minMPa: 5.0, minTComb: 1450, maxTComb: Infinity, minInletIgnite: 1340,
-        dieselScale: 0.9333, massAdd: 0.0328, coldMassAdd: 0.056, peakDT: "+179.9°C (@40 L/s)",
-        ctText: "T_comb <1450 °C", cpText: "<5.00 MPa",
+        dieselScale: 0.9333, massAdd: 0.0328, coldMassAdd: 0.032, cpAdd: 0.036,
+        peakDT: "+179.9°C (@40 L/s)", ctText: "T_comb <1450 °C", cpText: "<5.00 MPa",
         pollText: "111.5 / 164.2%/hr", role: "0.933x Diesel heat (40 L/s max on 6M)"
       },
       CD: {
         code: "CD", name: "Crude Diesel", category: "Diesel",
         o2Mult: 7.90, minMPa: 0.4, minTComb: 1450, maxTComb: Infinity, minInletIgnite: 1360,
-        dieselScale: 0.80, massAdd: 0.0328, coldMassAdd: 0.056, peakDT: "+150.6°C (@40 L/s)",
-        ctText: "T_comb <1450 °C", cpText: "<0.40 MPa",
+        dieselScale: 0.80, massAdd: 0.0328, coldMassAdd: 0.032, cpAdd: 0.036,
+        peakDT: "+150.6°C (@40 L/s)", ctText: "T_comb <1450 °C", cpText: "<0.40 MPa",
         pollText: "119.3 / 172.8%/hr", role: "0.80x Diesel heat; no lower pressure CP"
       },
 
@@ -1394,29 +1396,29 @@
       LO: {
         code: "LO", name: "Light Oil", category: "Oil",
         o2Mult: 11.55, minMPa: 0.4, minTComb: 1400, maxTComb: Infinity, minInletIgnite: 1340,
-        massAdd: 0.0277, coldMassAdd: 0.042, peakDT: "+109.1°C (@29 L/s)",
-        ctText: "T_comb <1400 °C", cpText: "<0.40 MPa",
+        massAdd: 0.0277, coldMassAdd: 0.036, cpAdd: 0.034,
+        peakDT: "+109.1°C (@29 L/s)", ctText: "T_comb <1400 °C", cpText: "<0.40 MPa",
         pollText: "161.3 / 241.9%/hr", role: "29 L/s max after E10(120) · 35 L/s @E10(91)"
       },
       FO: {
         code: "FO", name: "Fracking Oil", category: "Oil",
-        o2Mult: 12.80, minMPa: 5.0, minTComb: 1650, maxTComb: Infinity, minInletIgnite: 1600,
-        massAdd: 0.0405, coldMassAdd: 0.064, peakDT: "+26.7°C (@8 L/s)",
-        ctText: "T_comb <1650 °C", cpText: "<5.00 MPa",
+        o2Mult: 12.80, coldO2Mult: 24.00, minMPa: 5.0, minTComb: 1650, maxTComb: Infinity, minInletIgnite: 1600,
+        massAdd: 0.0405, coldMassAdd: 0.042, cpAdd: 0.042,
+        peakDT: "+26.7°C (@8 L/s)", ctText: "T_comb <1650 °C", cpText: "<5.00 MPa",
         pollText: "192.5 / 293.8%/hr", role: "8 L/s max after E10(120)+LG(45)"
       },
       CO: {
         code: "CO", name: "Crude Oil", category: "Oil",
-        o2Mult: 6.05, minMPa: 5.0, minTComb: 1700, maxTComb: Infinity, minInletIgnite: 1640,
-        massAdd: 0.0380, coldMassAdd: 0.054, peakDT: "+51.4°C (@17 L/s)",
-        ctText: "T_comb <1700 °C", cpText: "<5.00 MPa",
+        o2Mult: 6.05, coldO2Mult: 12.00, minMPa: 5.0, minTComb: 1700, maxTComb: Infinity, minInletIgnite: 1640,
+        massAdd: 0.0380, coldMassAdd: 0.042, cpAdd: 0.042,
+        peakDT: "+51.4°C (@17 L/s)", ctText: "T_comb <1700 °C", cpText: "<5.00 MPa",
         pollText: "154.3 / 259.2%/hr", role: "#1 Oil Afterburner (17 L/s max · +32°C @7 L/s)"
       },
       HO: {
         code: "HO", name: "Heavy Oil", category: "Oil",
-        o2Mult: 19.50, minMPa: 5.0, minTComb: 1950, maxTComb: Infinity, minInletIgnite: 1750,
-        massAdd: 0.0415, coldMassAdd: 0.058, peakDT: "+27.6°C (@16 L/s)",
-        ctText: "T_comb <1950 °C (Inlet ≥1947°C)", cpText: "<5.00 MPa",
+        o2Mult: 19.50, coldO2Mult: 13.50, minMPa: 5.0, minTComb: 1950, maxTComb: Infinity, minInletIgnite: 1750,
+        massAdd: 0.0415, coldMassAdd: 0.045, cpAdd: 0.046,
+        peakDT: "+27.6°C (@16 L/s)", ctText: "T_comb <1950 °C (Inlet ≥1947°C)", cpText: "<5.00 MPa",
         pollText: "172.8 / 259.2%/hr", role: "16 L/s max on 7M (staged LG zero-warn ready)"
       }
     };
@@ -1425,7 +1427,7 @@
      * 2. STATE, URL HASH SHARING & SAFE LOCALSTORAGE PERSISTENCE
      * ========================================================================= */
     const STORAGE_KEYS = {
-      CURRENT: 'ind_gt_calc_current_v9',
+      CURRENT: 'ind_gt_calc_current_v11',
       SAVED:   'ind_gt_calc_saved_builds_v1',
       THEME:   'ind_gt_calc_theme_v1',
       VIEW:    'ind_gt_calc_view_v1'
@@ -1456,7 +1458,7 @@
       ]
     };
 
-    let telemetryViewMode = 'eng'; // 'eng' | 'game'
+    let telemetryViewMode = 'eng';
     let savedBuilds = [];
     let refCategoryFilter = 'ALL';
     let dragSrcIndex = null;
@@ -1474,7 +1476,9 @@
     }
 
     function encodeBuildToHash(state) {
-      const stageStr = state.stages.map(s => `${s.fuel}:${Math.round(s.flow)}`).join(',');
+      const stageStr = state.stages.length > 0
+        ? state.stages.map(s => `${s.fuel}:${Math.round(s.flow)}`).join(',')
+        : 'NONE';
       return `b=${state.nB}.${state.nM}.${state.nI2}.${state.useMO ? 1 : 0}.${stageStr}`;
     }
 
@@ -1489,7 +1493,12 @@
         const nM = clampInt(parts[1], 1, 7, 5);
         const nI2 = clampInt(parts[2], 0, 40, 11);
         const useMO = parts[3] !== '0';
-        const rawStages = parts.slice(4).join('.').split(',').filter(Boolean);
+        const stagePart = parts.slice(4).join('.');
+        if (stagePart === 'NONE') {
+          appState = { nB, nM, nI2, useMO, stages: [] };
+          return true;
+        }
+        const rawStages = stagePart.split(',').filter(Boolean);
         if (rawStages.length === 0) return false;
         const parsedStages = rawStages.slice(0, 35).map(tok => {
           const [fRaw, flRaw] = tok.split(':');
@@ -1514,11 +1523,11 @@
       }
 
       if (!tryLoadFromUrlHash()) {
-        const rawCurrent = safeGetStorage(STORAGE_KEYS.CURRENT);
+        const rawCurrent = safeGetStorage(STORAGE_KEYS.CURRENT) || safeGetStorage('ind_gt_calc_current_v10');
         if (rawCurrent) {
           try {
             const parsed = JSON.parse(rawCurrent);
-            if (parsed && Array.isArray(parsed.stages) && parsed.stages.length > 0) {
+            if (parsed && Array.isArray(parsed.stages)) {
               appState.nB = clampInt(parsed.nB, 1, 15, 5);
               appState.nM = clampInt(parsed.nM, 1, 7, 5);
               appState.nI2 = clampInt(parsed.nI2, 0, 40, 11);
@@ -1557,7 +1566,7 @@
     }
 
     /* =========================================================================
-     * 3. PHYSICS ENGINE v9 (Full 158-Row & Long-Chain Enthalpy Mixing Edition)
+     * 3. PHYSICS ENGINE v11 (True 1 L/s Sub-Stepping + Cumulative Stream Cp)
      * ========================================================================= */
     function getCompressorSpec(nMed) {
       if (COMPRESSOR_STAGES[nMed]) return COMPRESSOR_STAGES[nMed];
@@ -1587,26 +1596,35 @@
       return tComb >= spec.maxTComb;
     }
 
+    function stageCurveAt(b) {
+      if (b <= 0) return 0;
+      if (b < VERIFIED_BLADE_CURVE.length) return VERIFIED_BLADE_CURVE[b];
+      return 1 - Math.exp(-0.348 * Math.pow(b, 1.55));
+    }
+
     function computeBladeExtractionFraction(blades, pBladeIn) {
       if (blades <= 0 || pBladeIn <= AMBIENT_MPA) return 0;
-      const stageCurve = (b) => b <= 0 ? 0 : (1 - Math.exp(-0.348 * Math.pow(b, 1.55)));
       let pCur = pBladeIn;
       let totalFrac = 0;
       for (let b = 1; b <= blades; b++) {
         if (pCur <= AMBIENT_MPA) break;
         const pNext = Math.max(AMBIENT_MPA, pCur / 2.20);
         const stepEff = Math.log(pCur / pNext) / Math.log(2.20);
-        const stageDelta = stageCurve(b) - stageCurve(b - 1);
+        const stageDelta = stageCurveAt(b) - stageCurveAt(b - 1);
         totalFrac += stageDelta * stepEff;
         pCur = pNext;
       }
       return totalFrac;
     }
 
-    function computeO2Demand(code, flowRatio, tInC) {
+    function computeO2DemandAtFlow(code, flowRatio, tInC) {
       const spec = FUELS_CONFIG[code];
       if (!spec || code === "-" || flowRatio <= 0) return 0;
-      if (code === "E10" && !isColdLiquid(code, tInC) && tInC < 980) {
+      const cold = isColdLiquid(code, tInC);
+      if (cold && spec.coldO2Mult) {
+        return spec.coldO2Mult * flowRatio;
+      }
+      if (code === "E10" && !cold && tInC < 980) {
         return spec.o2Mult * Math.pow(flowRatio, spec.o2Exp);
       }
       return spec.o2Mult * flowRatio;
@@ -1616,197 +1634,349 @@
       const spec = FUELS_CONFIG[code];
       if (!spec || code === "-" || spec.noLAWarn || spec.o2Mult <= 0) return 120;
       if (usableO2 <= 0) return 0;
-      if (code === "E10" && !isColdLiquid(code, tInC) && tInC < 980) {
+      const cold = isColdLiquid(code, tInC);
+      if (cold && spec.coldO2Mult) {
+        return Math.min(120, Math.floor((usableO2 / spec.coldO2Mult) * 120));
+      }
+      if (code === "E10" && !cold && tInC < 980) {
         const ratio = Math.pow(Math.min(1, usableO2 / spec.o2Mult), 1 / spec.o2Exp);
         return Math.min(120, Math.floor(ratio * 120));
       }
       return Math.min(120, Math.floor((usableO2 / spec.o2Mult) * 120));
     }
 
-    function simulateChamber(code, flowRatio, o2Avail, chamberO2Cap, pIn, tInC, hasCP, heatScale, richStack) {
+    // Cumulative spray kernel Phi(b) integrated slice-by-slice in 1 L/s sub-steps
+    function cumulativeSprayCurve(code, b, tInC) {
+      if (b <= 0) return 0;
+      switch (code) {
+        case "E10":
+          return tInC < 980
+            ? (1 - Math.exp(-2.45 * Math.pow(b, 1.62))) / (1 - Math.exp(-2.45))
+            : flowMix(b, 0.34);
+        case "GAS":
+          return tInC >= 1400 ? (1 - Math.exp(-3.32 * b)) : flowMix(b, 0.08);
+        case "RD": case "D": case "PQD": case "CD":
+          return 1 - Math.exp(-3.94 * b);
+        case "LO":
+          return 1 - Math.exp(-5.25 * b);
+        case "CO":
+          return 1 - Math.exp(-13.2 * b);
+        case "FO":
+          return 1 - Math.exp(-27.5 * b);
+        case "HO":
+          return 1 - Math.exp(-21.2 * b);
+        default:
+          return b;
+      }
+    }
+
+    // True 1 L/s Sub-Stepping Chamber Integrator with live T & cumulative Stream Cp
+    function simulateChamberSubStepped(code, flowLs, o2Avail, chamberO2Cap, pIn, tInC, hasCP, baseHeatScale, streamCpIn, richStackIn, compT0) {
       const spec = FUELS_CONFIG[code];
-      if (!spec || code === "-" || flowRatio <= 0) {
-        return { tOut: tInC, dT: 0, o2Used: 0, poll: 0, burnedRatio: 0, excessRatio: 0, hasLA: false };
+      if (!spec || code === "-" || flowLs <= 0) {
+        return {
+          tOut: tInC, dT: 0, o2Used: 0, poll: 0,
+          burnedRatio: 0, excessRatio: 0, hasLA: false,
+          streamCpOut: streamCpIn, richStackOut: richStackIn
+        };
       }
 
-      const cold = isColdLiquid(code, tInC);
-      const effectiveCap = spec.o2CapOverride
+      const coldChamber = isColdLiquid(code, tInC);
+      const effectiveCap = (spec.o2CapOverride && !coldChamber)
         ? Math.min(chamberO2Cap, spec.o2CapOverride * (chamberO2Cap / BASE_CHAMBER_O2_CAP))
         : chamberO2Cap;
-      const usableO2 = Math.min(o2Avail, effectiveCap);
+      const usableO2Init = Math.min(o2Avail, effectiveCap);
 
-      const o2Needed = computeO2Demand(code, flowRatio, tInC);
-      const hasLA = !spec.noLAWarn && (o2Needed > usableO2 + 0.002);
+      const totalFlowRatio = flowLs / 120;
+      const totalO2Need = computeO2DemandAtFlow(code, totalFlowRatio, tInC);
+      const hasLA = !spec.noLAWarn && (totalO2Need > usableO2Init + 0.002);
 
-      let burnedRatio = flowRatio;
-      if (!spec.noO2Throttle && o2Needed > usableO2 && o2Needed > 0) {
-        if (code === "E10" && !cold && tInC < 980) {
-          burnedRatio = Math.min(flowRatio, Math.pow(usableO2 / spec.o2Mult, 1 / spec.o2Exp));
-        } else {
-          burnedRatio = Math.min(flowRatio, usableO2 / spec.o2Mult);
+      // Reference stream Cp for anchored calibration (prevents drift on baseline rigs while capturing multi-stage thermal inertia)
+      const refCpOffset = (code === "M" || code === "E10") ? 0 : (spec.category === "Gas" ? 0.012 : 0.032);
+      const refStreamCp = baseHeatScale + refCpOffset;
+
+      let T = tInC;
+      let streamCp = streamCpIn;
+      let usableO2Rem = usableO2Init;
+      let o2ConsumedTotal = 0;
+      let richStack = (o2Avail <= 0.12) ? richStackIn : 0;
+
+      let fPrev = 0;
+      let bPrev = 0;
+      let burnedRatio = 0;
+      let excessRatio = 0;
+      let pollAccum = 0;
+
+      // Sub-step in 1 L/s increments (handles fractional L/s on last slice)
+      const totalSubSteps = Math.max(1, Math.ceil(flowLs - 1e-9));
+      for (let step = 1; step <= totalSubSteps; step++) {
+        const fNextLs = Math.min(flowLs, step);
+        const dLs = fNextLs - (fPrev * 120);
+        if (dLs <= 1e-9) break;
+
+        const df = dLs / 120;
+        const fCur = fPrev + df;
+
+        // 1. Sub-step O2 demand & mid-chamber LA split
+        const o2CumPrev = computeO2DemandAtFlow(code, fPrev, tInC);
+        const o2CumCur  = computeO2DemandAtFlow(code, fCur, tInC);
+        const dO2Need   = Math.max(0, o2CumCur - o2CumPrev);
+
+        let db = df;
+        let dex = 0;
+        if (!spec.noO2Throttle && dO2Need > 0) {
+          if (usableO2Rem >= dO2Need) {
+            db = df;
+            dex = 0;
+            const dUsed = coldChamber ? 0.40 * dO2Need : dO2Need;
+            usableO2Rem = Math.max(0, usableO2Rem - dO2Need);
+            o2ConsumedTotal += dUsed;
+          } else if (usableO2Rem > 0) {
+            const frac = usableO2Rem / dO2Need;
+            db = df * frac;
+            dex = df - db;
+            const dUsed = coldChamber ? 0.40 * usableO2Rem : usableO2Rem;
+            o2ConsumedTotal += dUsed;
+            usableO2Rem = 0;
+          } else {
+            db = 0;
+            dex = df;
+          }
+        } else if (dO2Need > 0) {
+          const dUsed = Math.min(usableO2Rem, dO2Need);
+          usableO2Rem = Math.max(0, usableO2Rem - dUsed);
+          o2ConsumedTotal += dUsed;
         }
+
+        const bCur = bPrev + db;
+        burnedRatio += db;
+        excessRatio += dex;
+        if (dex > 0) richStack += dex;
+
+        // Thermal inertia dampener from upstream/cumulative fuel mass
+        const inertia = Math.max(0.86, Math.min(1.08, refStreamCp / Math.max(0.25, streamCp)));
+        const cpMult = (hasCP && !coldChamber) ? 0.55 : 1.0;
+
+        // 2. Sub-step Enthalpy & Temperature integration at live T
+        let dTSub = 0;
+        switch (code) {
+          case "M": {
+            // Pure live-T 1 L/s ODE for Methane (concave curve & ceiling emerge naturally from rising T!)
+            const mCeil = T > 1165 ? Math.max(0, 1 - (T - 1165) / 140) : 1.0;
+            const qM = (266.8 / (1 + Math.exp((T - 1068) / 118))) * mCeil;
+            const react = (cpMult * db * qM * inertia) / baseHeatScale;
+            const dil = dex > 0 ? -0.018 * dex * Math.max(0, T - 260) * inertia : 0;
+            dTSub = react + dil;
+            break;
+          }
+          case "H": {
+            // Live-T 1 L/s ODE for Hydrogen
+            const qH = T < 825
+              ? 35.1 * Math.max(0, (T - 500) / 306.3)
+              : 62.6 / (1 + Math.exp((T - 1388) / 96));
+            dTSub = (cpMult * db * qH * inertia) / baseHeatScale;
+            break;
+          }
+          case "PH": {
+            // True 1 L/s Sub-Stepping for PH with pressure-shifted ceiling T_ceil(MPa) + stream Cp dilution!
+            const tCeil = pIn >= 18.0 ? 1571.0 : (pIn >= 10.0 ? 1563.2 : (pIn >= 5.0 ? 1522.0 : 1492.0));
+            const kCeil = pIn >= 18.0 ? 2.02   : (pIn >= 10.0 ? 2.34   : (pIn >= 5.0 ? 1.88   : 2.18));
+            const qBase = pIn >= 18.0 ? 520.0  : (pIn >= 10.0 ? 509.2  : (pIn >= 5.0 ? 516.0  : 545.0));
+            const lowGate = T < 650
+              ? Math.max(0, (T - 480) / 170) * 0.88
+              : (0.88 + 0.12 / (1 + Math.exp(-(T - 790) / 25)));
+            // Early-injection mixing boost on medium pressure (matches 60 vs 120 L/s on 4M & 5M)
+            const nozzleBoost = (pIn >= 5.0 && pIn < 10.0) ? (1 + 0.12 * (1 - 2 * bPrev)) : 1.0;
+
+            let react = 0;
+            if (db > 0) {
+              const enthalpyRate = (qBase * nozzleBoost * lowGate * inertia) / baseHeatScale;
+              const ceilGap = Math.max(0, tCeil - T);
+              const dissocStep = ceilGap * (1 - Math.exp(-kCeil * db * cpMult * inertia));
+              const enthalpyStep = cpMult * db * enthalpyRate;
+              react = Math.min(enthalpyStep, dissocStep);
+            }
+
+            let dil = 0;
+            if (dex > 0) {
+              const sinkT = Math.max(200, compT0 - 150);
+              const mixCoeff = (0.056 / Math.max(0.75, streamCp)) / (1 + Math.exp(-(richStack - 9.6) / 2.6));
+              dil = -dex * mixCoeff * Math.max(0, T - sinkT);
+            }
+            dTSub = react + dil;
+            break;
+          }
+          case "WFG": {
+            const qW = 124.5 / (1 + Math.exp((T - 1068) / 185));
+            dTSub = (cpMult * db * qW * inertia) / baseHeatScale;
+            break;
+          }
+          case "NGL": {
+            // Pure live-T 1 L/s ODE for NGL (naturally gives +131.2C @60, +204.7C @120, +39.9C @1029C!)
+            const qN = 314.0 / (1 + Math.exp((T - 962) / 54));
+            dTSub = (cpMult * db * qN * inertia) / baseHeatScale;
+            break;
+          }
+          case "RG": {
+            const dPhi = flowMix(bCur, 0.72) - flowMix(bPrev, 0.72);
+            const qR = 38.0 / (1 + Math.exp((tInC - 905) / 138));
+            dTSub = (cpMult * dPhi * qR * inertia) / baseHeatScale;
+            break;
+          }
+          case "TG": {
+            const qT = 192.0 / (1 + Math.exp((T - 935) / 80)) - 42.0;
+            dTSub = (cpMult * db * qT * inertia) / baseHeatScale;
+            break;
+          }
+          case "E10": {
+            if (coldChamber) {
+              dTSub = (-55.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve("E10", bCur, tInC) - cumulativeSprayCurve("E10", bPrev, tInC);
+              const amp = tInC < 980 ? 666.5 : (672.0 / (1 + Math.exp((tInC - 1473) / 130)));
+              dTSub = (cpMult * dPhi * amp * inertia) / baseHeatScale - 80.0 * dex * inertia;
+            }
+            break;
+          }
+          case "GAS": {
+            if (coldChamber) {
+              dTSub = (df * (-72.0 + 195.0 * Math.max(0, (tInC - 806) / 115)) * inertia) / baseHeatScale;
+            } else if (tInC >= 1400) {
+              const dPhi = cumulativeSprayCurve("GAS", bCur, tInC) - cumulativeSprayCurve("GAS", bPrev, tInC);
+              dTSub = cpMult * 242.0 * dPhi * inertia - 25.0 * dex * inertia;
+            } else {
+              const dPhi = cumulativeSprayCurve("GAS", bCur, tInC) - cumulativeSprayCurve("GAS", bPrev, tInC);
+              dTSub = (cpMult * dPhi * (604.0 / (1 + Math.exp((tInC - 1560) / 130))) * inertia) / baseHeatScale - 60.0 * dex * inertia;
+            }
+            break;
+          }
+          case "LG": {
+            // Exact 1 L/s live-T ODE for Leaded Gasoline: dT = (T_eq - T) * (1 - exp(-k * dEff))
+            if (tInC < 1180) {
+              dTSub = (-72.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dEff = (db + 0.38 * dex) * inertia;
+              const tEq = pIn >= 18.0 ? 2059.1 : 1829.5;
+              const kLG = pIn >= 18.0 ? 1.62   : 3.16;
+              dTSub = Math.max(0, tEq - T) * (1 - Math.exp(-kLG * dEff));
+            }
+            break;
+          }
+          case "RD": case "D": case "PQD": case "CD": {
+            if (coldChamber) {
+              dTSub = (-108.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve(code, bCur, tInC) - cumulativeSprayCurve(code, bPrev, tInC);
+              const tempFactor = Math.min(1.06, Math.max(0.35, (tInC - 903) / 555.6)) / (1 + Math.exp((T - 1940) / 160)) * 1.055;
+              dTSub = cpMult * spec.dieselScale * 263.5 * dPhi * tempFactor * (1.240 / baseHeatScale) * inertia - 95.0 * dex * inertia;
+            }
+            break;
+          }
+          case "LO": {
+            if (coldChamber) {
+              dTSub = (-97.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve("LO", bCur, tInC) - cumulativeSprayCurve("LO", bPrev, tInC);
+              const loTemp = (1 / (1 + Math.exp((T - 1890) / 170))) / (1 / (1 + Math.exp((1458.6 - 1890) / 170)));
+              dTSub = cpMult * 152.0 * dPhi * loTemp * (1.240 / baseHeatScale) * inertia - 49.8 * dex * inertia;
+            }
+            break;
+          }
+          case "CO": {
+            if (coldChamber) {
+              dTSub = (-148.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve("CO", bCur, tInC) - cumulativeSprayCurve("CO", bPrev, tInC);
+              dTSub = cpMult * 60.2 * dPhi * (1.240 / baseHeatScale) * inertia - 45.0 * dex * inertia;
+            }
+            break;
+          }
+          case "FO": {
+            if (coldChamber) {
+              dTSub = (-148.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve("FO", bCur, tInC) - cumulativeSprayCurve("FO", bPrev, tInC);
+              const foScale = tInC < 1680 ? 0.82 : 1.0;
+              dTSub = cpMult * foScale * 31.8 * dPhi * (1.240 / baseHeatScale) * inertia - 45.0 * dex * inertia;
+            }
+            break;
+          }
+          case "HO": {
+            if (coldChamber) {
+              dTSub = (-150.0 * df * inertia) / baseHeatScale;
+            } else {
+              const dPhi = cumulativeSprayCurve("HO", bCur, tInC) - cumulativeSprayCurve("HO", bPrev, tInC);
+              dTSub = cpMult * 28.4 * dPhi * (1.242 / baseHeatScale) * inertia - 45.0 * dex * inertia;
+            }
+            break;
+          }
+        }
+
+        const tMidStep = T + 0.5 * dTSub;
+        T += dTSub;
+        streamCp += (spec.cpAdd || 0) * df;
+
+        // 3. Sub-step Pollution integration at live in-chamber temperature tMidStep
+        if (code !== "H" && code !== "PH" && spec.category === "Gas") {
+          let stepPollRate = 0;
+          switch (code) {
+            case "M":   stepPollRate = 2.49 * (2 - 1 / (1 + Math.exp((tInC - 1020) / 124))); break;
+            case "WFG": stepPollRate = tMidStep >= 1100 ? 8.70 : 7.19; break;
+            case "NGL": stepPollRate = tMidStep >= 950 ? 15.08 : (7.80 + 5.80 * fCur); break;
+            case "RG":  stepPollRate = 13.14 + 1.52 * fCur; break;
+            case "TG":  stepPollRate = tMidStep >= 860 ? (17.00 + 8.26 * Math.min(1, (tMidStep - 860) / 140)) : 16.96; break;
+          }
+          pollAccum += df * stepPollRate;
+        }
+
+        fPrev = fCur;
+        bPrev = bCur;
       }
-      const excessRatio = Math.max(0, flowRatio - burnedRatio);
-      const actualO2Burned = Math.min(usableO2, computeO2Demand(code, burnedRatio, tInC));
-      const o2Used = cold ? (0.20 * actualO2Burned) : actualO2Burned;
-      const cpMult = (hasCP && !cold) ? 0.55 : 1.0;
 
-      let dT = 0;
-      switch (code) {
-        case "M": {
-          // Includes ~1255C under-fed ceiling (Intake C/D) & unburned excess dilution (CP-8 M*10)
-          const mCeil = tInC > 1160 ? Math.max(0, 1 - (tInC - 1160) / 145) : 1.0;
-          const mExCool = excessRatio > 0 ? -0.018 * excessRatio * Math.max(0, tInC - 260) : 0;
-          dT = (cpMult * flowMix(burnedRatio, 0.075) * mCeil * (261.3 / (1 + Math.exp((tInC - 1020) / 124)))) / heatScale + mExCool;
-          break;
-        }
-        case "H":
-          dT = (cpMult * burnedRatio * (tInC < 825
-            ? 35.1 * Math.max(0, (tInC - 500) / 306.3)
-            : 62.2 / (1 + Math.exp((tInC - 1382) / 98)))) / heatScale;
-          break;
-        case "PH": {
-          // Physical Enthalpy Dilution for excess PH: matches N=8 (1553.9C), N=10 (1543.3C), N=12 (1528.2C),
-          // N=16 (1472.5C), N=23 (1287.5C / 392.9 MMF/s), AND Hyper-7M 6-22-7 (1400C / 406.5 MMF/s)!
-          const pBonus = pIn >= 10.0 ? 1.0 : (pIn >= 5.0 ? 0.989 : 0.818);
-          const mixD = pIn < 5.0 ? 1.11 : (pIn < 10.0 ? 0.36 : 0.22);
-          const lowGate = 0.42 + 0.58 / (1 + Math.exp(-(tInC - 814) / 9));
-          const ceilFactor = Math.max(0, 1 - Math.max(0, tInC - 1400) / 172);
-          const basePH = pBonus * (509.0 / (1 + Math.exp((tInC - 1318) / 95))) * (tInC > 1445 ? ceilFactor / (1 - 45 / 172) : 1);
-          const mixFrac = 0.0268 / (1 + Math.exp(-(richStack - 9.0) / 3.0));
-          const exCool = excessRatio > 0 ? -excessRatio * mixFrac * Math.max(0, tInC - 210) : 0;
-          dT = (cpMult * flowMix(burnedRatio, mixD) * lowGate * basePH) / heatScale + exCool;
-          break;
-        }
-        case "WFG":
-          dT = (cpMult * burnedRatio * (122.0 / (1 + Math.exp((tInC - 1032) / 190)))) / heatScale;
-          break;
-        case "NGL":
-          dT = (cpMult * flowMix(burnedRatio, 0.56) * (233.0 / (1 + Math.exp((tInC - 935) / 62)))) / heatScale;
-          break;
-        case "RG":
-          dT = (cpMult * flowMix(burnedRatio, 0.72) * (38.0 / (1 + Math.exp((tInC - 905) / 138)))) / heatScale;
-          break;
-        case "TG":
-          dT = (cpMult * burnedRatio * (190.0 / (1 + Math.exp((tInC - 905) / 80)) - 42.0)) / heatScale;
-          break;
-        case "E10":
-          if (cold) {
-            dT = (-55.0 * flowRatio) / heatScale;
-          } else if (tInC < 980) {
-            const fCurve = (1 - Math.exp(-2.45 * Math.pow(burnedRatio, 1.62))) / (1 - Math.exp(-2.45));
-            dT = (cpMult * fCurve * (666.5 / heatScale)) - 80.0 * excessRatio;
-          } else {
-            dT = (cpMult * flowMix(burnedRatio, 0.08) * (672.0 / (1 + Math.exp((tInC - 1473) / 130)))) / heatScale - 80.0 * excessRatio;
-          }
-          break;
-        case "GAS":
-          if (cold) {
-            dT = (flowRatio * (-72.0 + 195.0 * Math.max(0, (tInC - 806) / 115))) / heatScale;
-          } else if (tInC >= 1400) {
-            dT = cpMult * (242.0 * (1 - Math.exp(-3.32 * burnedRatio))) - 25.0 * excessRatio;
-          } else {
-            dT = (cpMult * flowMix(burnedRatio, 0.08) * (640.0 / (1 + Math.exp((tInC - 1560) / 130)))) / heatScale - 60.0 * excessRatio;
-          }
-          break;
-        case "LG":
-          if (tInC < 1180) {
-            dT = (-82.0 * flowRatio) / heatScale;
-          } else {
-            const effLG = burnedRatio + 0.38 * excessRatio;
-            dT = pIn >= 18.0
-              ? Math.max(0, 2059.1 - tInC) * (1 - Math.exp(-1.62 * effLG))
-              : Math.max(0, 1829.5 - tInC) * (1 - Math.exp(-3.16 * effLG));
-          }
-          break;
-        case "RD": case "D": case "PQD": case "CD":
-          if (cold) {
-            dT = (-120.0 * flowRatio) / heatScale;
-          } else {
-            const tempFactor = Math.min(1.06, Math.max(0.35, (tInC - 903) / 555.6)) / (1 + Math.exp((tInC - 1920) / 160)) * 1.055;
-            const dCurve = 263.5 * (1 - Math.exp(-3.94 * burnedRatio));
-            dT = cpMult * spec.dieselScale * dCurve * tempFactor * (1.240 / heatScale) - 95.0 * excessRatio;
-          }
-          break;
-        case "LO":
-          if (cold) {
-            dT = (-97.0 * flowRatio) / heatScale;
-          } else {
-            const loCurve = 152.0 * (1 - Math.exp(-5.25 * burnedRatio));
-            const loTemp = (1 / (1 + Math.exp((tInC - 1880) / 170))) / (1 / (1 + Math.exp((1458.6 - 1880) / 170)));
-            dT = cpMult * loCurve * loTemp * (1.240 / heatScale) - 42.0 * excessRatio;
-          }
-          break;
-        case "CO":
-          if (cold) {
-            dT = (-148.0 * flowRatio) / heatScale;
-          } else {
-            dT = cpMult * 60.2 * (1 - Math.exp(-13.2 * burnedRatio)) * (1.240 / heatScale) - 45.0 * excessRatio;
-          }
-          break;
-        case "FO":
-          if (cold) {
-            dT = (-148.0 * flowRatio) / heatScale;
-          } else {
-            const foScale = tInC < 1680 ? 0.82 : 1.0;
-            dT = cpMult * foScale * 31.8 * (1 - Math.exp(-27.5 * burnedRatio)) * (1.240 / heatScale) - 45.0 * excessRatio;
-          }
-          break;
-        case "HO":
-          if (cold) {
-            dT = (-150.0 * flowRatio) / heatScale;
-          } else {
-            dT = cpMult * 28.4 * (1 - Math.exp(-21.2 * burnedRatio)) * (1.242 / heatScale) - 45.0 * excessRatio;
-          }
-          break;
-      }
-
-      const tOut = tInC + dT;
+      const tOut = T;
       const tComb = (tInC + tOut) / 2;
 
-      let poll = 0;
-      if (code !== "-" && code !== "H" && code !== "PH") {
-        if (spec.category === "Gas") {
-          let basePoll = 0;
-          switch (code) {
-            case "M":   basePoll = 2.49 * (2 - 1 / (1 + Math.exp((tInC - 1020) / 124))); break;
-            case "WFG": basePoll = tComb >= 1100 ? 8.70 : 7.19; break;
-            case "NGL": basePoll = tComb >= 950 ? 15.08 : (7.80 + 2.90 * flowRatio); break;
-            case "RG":  basePoll = 13.14 + 0.76 * flowRatio; break;
-            case "TG":  basePoll = tComb >= 860 ? (17.00 + 8.26 * Math.min(1, (tComb - 860) / 140)) : 16.96; break;
-          }
-          poll = flowRatio * basePoll;
-        } else {
-          let normalRate = 0, coldRate = 0;
-          switch (code) {
-            case "E10":
-              normalRate = tInC >= 1100 ? 76.50 : (61.80 + 8.57 * Math.pow(burnedRatio, 2.4));
-              coldRate = 128.00;
-              break;
-            case "GAS":
-              normalRate = 76.5 + 48.0 * burnedRatio;
-              coldRate = 146.80;
-              break;
-            case "LG":
-              normalRate = tInC < 1400 ? 268.00 : Math.min(295.2, 196.5 + 153.5 * burnedRatio);
-              coldRate = 432.00;
-              break;
-            case "RD":  normalRate = Math.max(90,  96.0 - 0.078 * (tInC - 1458.6)); coldRate = 146.88; break;
-            case "D":   normalRate = Math.max(98,  105.1 - 0.078 * (tInC - 1458.6)); coldRate = 155.52; break;
-            case "PQD": normalRate = Math.max(104, 111.5 - 0.078 * (tInC - 1458.6)); coldRate = 164.16; break;
-            case "CD":  normalRate = Math.max(112, 119.3 - 0.078 * (tInC - 1458.6)); coldRate = 172.80; break;
-            case "LO":  normalRate = 152.5 + 18.0 * burnedRatio; coldRate = 241.92; break;
-            case "CO":  normalRate = 154.29; coldRate = 259.20; break;
-            case "FO":  normalRate = 192.51; coldRate = 293.76; break;
-            case "HO":  normalRate = 172.80; coldRate = 259.20; break;
-          }
-          poll = (tComb < spec.minTComb)
-            ? flowRatio * coldRate
-            : burnedRatio * normalRate + excessRatio * coldRate;
+      // Liquid pollution integrated over burned vs excess slices with T_comb CT check
+      if (code !== "-" && code !== "H" && code !== "PH" && spec.category !== "Gas") {
+        let normalRate = 0, coldRate = 0;
+        switch (code) {
+          case "E10":
+            normalRate = tInC >= 1100 ? 76.50 : (61.80 + 8.57 * Math.pow(burnedRatio, 2.4));
+            coldRate = 111.50;
+            break;
+          case "GAS":
+            normalRate = 76.5 + 48.0 * burnedRatio;
+            coldRate = 146.80;
+            break;
+          case "LG":
+            normalRate = tInC < 1400 ? 268.00 : Math.min(295.2, 196.5 + 153.5 * burnedRatio);
+            coldRate = 432.00;
+            break;
+          case "RD":  normalRate = Math.max(90,  96.0 - 0.078 * (tInC - 1458.6)); coldRate = 146.88; break;
+          case "D":   normalRate = Math.max(98,  105.1 - 0.078 * (tInC - 1458.6)); coldRate = 155.52; break;
+          case "PQD": normalRate = Math.max(104, 111.5 - 0.078 * (tInC - 1458.6)); coldRate = 164.16; break;
+          case "CD":  normalRate = Math.max(112, 119.3 - 0.078 * (tInC - 1458.6)); coldRate = 172.80; break;
+          case "LO":  normalRate = 152.5 + 18.0 * burnedRatio; coldRate = 241.92; break;
+          case "CO":  normalRate = 154.29; coldRate = 259.20; break;
+          case "FO":  normalRate = 192.51; coldRate = 293.76; break;
+          case "HO":  normalRate = 172.80; coldRate = 259.20; break;
         }
+        pollAccum = (tComb < spec.minTComb)
+          ? totalFlowRatio * coldRate
+          : burnedRatio * normalRate + excessRatio * coldRate;
       }
 
-      return { tOut, dT, o2Used, poll, burnedRatio, excessRatio, hasLA };
+      return {
+        tOut,
+        dT: tOut - tInC,
+        o2Used: o2ConsumedTotal,
+        poll: pollAccum,
+        burnedRatio,
+        excessRatio,
+        hasLA,
+        streamCpOut: streamCp,
+        richStackOut: richStack
+      };
     }
 
     function simulateTurbine(state) {
@@ -1819,7 +1989,7 @@
       const intakeRatio = Math.min(1, Math.max(1, sideIntakes + 1) / (optIntake2 + 1));
 
       const comp = getCompressorSpec(mediums);
-      const heatScale = comp.sAir * Math.pow(intakeRatio, 0.72);
+      const baseHeatScale = comp.sAir * Math.pow(intakeRatio, 0.72);
       const chamberO2Cap = BASE_CHAMBER_O2_CAP * Math.pow(intakeRatio, 0.55);
 
       const nComb = state.stages.length;
@@ -1828,6 +1998,7 @@
       const o2Init = comp.baseO2 * intakeRatio;
       let currentO2 = o2Init;
       let currentTemp = comp.tOut;
+      let streamCp = baseHeatScale;
       let richStack = 0;
       let totalPollution = 0;
       let totalFlow = 0;
@@ -1863,18 +2034,19 @@
 
         const clampedFlow = clampNum(st.flow, 0, 120, 0);
         const flowRatio = clampedFlow / 120;
-        const effectiveCap = spec.o2CapOverride
+        const cold = isColdLiquid(code, tIn);
+        const effectiveCap = (spec.o2CapOverride && !cold)
           ? Math.min(chamberO2Cap, spec.o2CapOverride * (chamberO2Cap / BASE_CHAMBER_O2_CAP))
           : chamberO2Cap;
         const usableO2 = Math.min(o2In, effectiveCap);
         const maxNoLAFlow = computeMaxNoLAFlow(code, usableO2, tIn);
 
         const hasCP = (clampedFlow > 0) && (pIn < spec.minMPa);
-        if (o2In <= 0.12 && clampedFlow > 0) richStack += flowRatio;
-        else if (clampedFlow > 0) richStack = 0;
 
-        const { tOut, dT, o2Used, poll, burnedRatio, excessRatio, hasLA } = simulateChamber(
-          code, flowRatio, o2In, chamberO2Cap, pIn, tIn, hasCP, heatScale, richStack
+        const {
+          tOut, dT, o2Used, poll, burnedRatio, excessRatio, hasLA, streamCpOut, richStackOut
+        } = simulateChamberSubStepped(
+          code, clampedFlow, o2In, chamberO2Cap, pIn, tIn, hasCP, baseHeatScale, streamCp, richStack, comp.tOut
         );
 
         const tComb = (tIn + tOut) / 2;
@@ -1889,7 +2061,6 @@
         totalFlow += clampedFlow;
         flowByFuel[code] = (flowByFuel[code] || 0) + clampedFlow;
 
-        const cold = isColdLiquid(code, tIn);
         if (cold && spec.coldMassAdd) {
           fuelMassBonus += flowRatio * spec.coldMassAdd;
         } else if (code === "PH" && pIn < 5.0 && spec.lowPMassAdd) {
@@ -1902,6 +2073,8 @@
 
         currentTemp = tOut;
         currentO2 = Math.max(0, o2In - o2Used);
+        streamCp = streamCpOut;
+        richStack = richStackOut;
 
         stageResults[i] = {
           isEmpty: false,
@@ -1947,6 +2120,7 @@
         o2Init,
         o2Used: o2Init - currentO2,
         o2Rem: currentO2,
+        streamCp,
         nC: nComb,
         totalParts,
         pBlade: pBladeIn,
@@ -1963,7 +2137,7 @@
     }
 
     /* =========================================================================
-     * 4. UI RENDERING, IN-GAME MONITOR VIEW & AUTO-FIX ALL WARNINGS
+     * 4. UI RENDERING, STATISTICS / IN-GAME MONITOR & AUTO-FIX ALL WARNINGS
      * ========================================================================= */
     function setTheme(theme, save = true) {
       document.documentElement.setAttribute('data-theme', theme);
@@ -2161,6 +2335,7 @@
       document.getElementById('metaBladeGas').textContent =
         `${sim.tBlade.toFixed(1)} °C @ ${sim.pBlade.toFixed(2)} MPa`;
       document.getElementById('metaStages').textContent = String(sim.nC);
+      document.getElementById('metaStreamCp').textContent = `${sim.streamCp.toFixed(2)}x`;
       document.getElementById('metaTotalFlow').textContent = `${Math.round(sim.totalFlow * 10) / 10} L/s`;
 
       const pillsEl = document.getElementById('fuelSummaryPills');
@@ -2190,7 +2365,7 @@
       container.innerHTML = '';
 
       if (appState.stages.length === 0) {
-        container.innerHTML = `<div class="empty-state">No combustion chambers configured. Click "+ Add Stage (1.1)" to add a chamber.</div>`;
+        container.innerHTML = `<div class="empty-state">No combustion chambers configured. Click "+ Add Stage (1.1)" or "+ Add Pre-Heater (Med)" to add a chamber.</div>`;
         return;
       }
 
@@ -2357,7 +2532,6 @@
     }
 
     function autoFixAllWarnings() {
-      // Walk upstream -> downstream (Med side to Blade side)
       for (let i = appState.stages.length - 1; i >= 0; i--) {
         const st = appState.stages[i];
         if (st.fuel === '-' || st.flow <= 0) continue;
@@ -2372,7 +2546,6 @@
           res = sim.stageResults[i];
         }
 
-        // If stage still has upper CT ceiling warning, step down to highest safe integer flow
         const spec = FUELS_CONFIG[st.fuel];
         if (res && res.warnings.includes('CT') && spec && Number.isFinite(spec.maxTComb)) {
           let bestFlow = 0;
@@ -2553,6 +2726,11 @@
       document.getElementById('addStageBottomBtn').addEventListener('click', () => {
         if (appState.stages.length >= 35) return;
         appState.stages.push(makeStage('M', 120));
+        renderAll(true);
+      });
+
+      document.getElementById('clearChambersBtn').addEventListener('click', () => {
+        appState.stages = [];
         renderAll(true);
       });
 
