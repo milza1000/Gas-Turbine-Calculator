@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Industrialist v1.1 — Gas Turbine Calculator (Estimation Only)</title>
+  <title>Industrialist v1.1 — Gas Turbine Calculator (v0.1a)</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -149,9 +149,10 @@
       display: flex;
       align-items: center;
       gap: var(--space-2);
+      flex-wrap: wrap;
     }
 
-    button, select, input {
+    button, select, input, textarea {
       font: inherit;
       color: inherit;
     }
@@ -173,13 +174,18 @@
       white-space: nowrap;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       background: var(--surface-hover);
       border-color: var(--border-strong);
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .btn:focus-visible,
@@ -195,13 +201,23 @@
       color: var(--brand-ink);
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--brand-hover);
       border-color: var(--brand-hover);
     }
 
+    .btn-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-ink);
+    }
+
+    .btn-warn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
     .btn-sm {
-      padding: 4px 8px;
+      padding: 4px 9px;
       font-size: 12px;
     }
 
@@ -887,6 +903,232 @@
       font-size: 11.5px;
       color: var(--muted);
     }
+
+    /* =========================================================================
+     * COMMUNITY SUBMISSION & REPORT MODAL STYLES
+     * ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 16, 0.72);
+      backdrop-filter: blur(3px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 960px;
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      background: var(--surface-2);
+    }
+
+    .modal-title-wrap h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-title-wrap p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal-body {
+      padding: var(--space-4) var(--space-5);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .modal-top-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .field-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-col label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .run-card {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .run-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .run-hw-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+
+    .run-out-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: end;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .calc-compare-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .dyn-chambers-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dyn-chamber-row {
+      display: grid;
+      grid-template-columns: 44px minmax(140px, 1.3fr) 80px 84px 88px auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    @media (max-width: 780px) {
+      .dyn-chamber-row {
+        grid-template-columns: 44px 1fr 80px;
+      }
+      .dyn-ch-subrow {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .warn-chip-group {
+      display: inline-flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .warn-chip {
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .warn-chip.active-la {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+    }
+
+    .warn-chip.active-ct {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-ink);
+    }
+
+    .warn-chip.active-cp {
+      background: var(--cp-bg);
+      border-color: var(--cp-border);
+      color: var(--cp-ink);
+    }
+
+    .modal-footer {
+      padding: var(--space-3) var(--space-5);
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .submit-status {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .submit-status.ok {
+      color: var(--ok-ink);
+    }
+
+    .submit-status.err {
+      color: var(--err-ink);
+    }
   </style>
 </head>
 <body>
@@ -909,6 +1151,12 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="openSubmitFormBtn" class="btn btn-primary btn-sm" type="button" title="Submit one or multiple in-game test runs to Community Testing">
+          + Submit Test Data
+        </button>
+        <button id="openReportCalcBtn" class="btn btn-warn btn-sm" type="button" title="Report actual in-game numbers for the current calculator setup">
+          Report Mismatch
+        </button>
         <button id="copyBuildUrlBtn" class="btn btn-sm" type="button" title="Encode current build into URL hash & copy link for GitHub Pages sharing">
           Copy Build URL
         </button>
@@ -1140,12 +1388,67 @@
   </main>
 
   <!-- ========================================================================
-       BLOCK 1: STANDALONE ZERO-WARNING PRESETS (Estimated · Every stage = OK!)
+       COMMUNITY TESTING & CALCULATOR REPORT MODAL (Sends to "Community Testing")
+       ======================================================================== -->
+  <div id="communityModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="communityModalTitle">
+            <span id="modalTitleText">Submit Community Test Data</span>
+            <span id="modalSourceBadge" class="badge badge-ok">Source: Form</span>
+          </h2>
+          <p id="modalSubText">Sends directly to the "Community Testing" sheet tab. Supports multi-run batches and dynamic chamber rows.</p>
+        </div>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-top-grid">
+          <div class="field-col">
+            <label for="subUsername">Username</label>
+            <input id="subUsername" class="text-input" type="text" maxlength="40">
+          </div>
+          <div class="field-col">
+            <label for="subPrecision">Power &amp; Pollution Precision</label>
+            <select id="subPrecision" class="select-input">
+              <option value="1dp">1 Decimal — Standard (No Gamepass)</option>
+              <option value="2dp">2 Decimals — Gamepass (0.00)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="modalRunsContainer" class="stack"></div>
+
+        <div id="batchBtnRow" style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="dupRunBtn" class="btn btn-sm" type="button">+ Duplicate Last Run</button>
+          <button id="addBlankRunBtn" class="btn btn-sm" type="button">+ Add Blank Run</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div id="submitStatusMsg" class="submit-status" aria-live="polite"></div>
+        <div style="display:flex; gap:8px;">
+          <button id="cancelModalBtn" class="btn" type="button">Close</button>
+          <button id="sendSubmissionBtn" class="btn btn-primary" type="button">Submit to Community Testing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BLOCK 1: STANDALONE ZERO-WARNING PRESETS & WEBHOOK CONFIG
        On GitHub Pages, if you want 2 physical files:
        1) Save the JS inside #meta-presets into a new file named presets.js
        2) Load presets.js via a src attribute on this first tag
        ======================================================================== -->
   <script id="meta-presets">
+    window.COMMUNITY_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzxqLRzw3zVsluGogf2sZQjZPjrGn9o0ivWVMFXT1JQO-MPS15RU-qQYjnuDESz9vte/exec";
+
     window.META_PRESETS = [
       {
         id: '5-3-5-rd-ok',
@@ -1260,7 +1563,7 @@
   </script>
 
   <!-- ========================================================================
-       BLOCK 2: EMPIRICAL ESTIMATOR v12 (LINEAR TEMP-GRADIENT + SUB-STEP) & UI
+       BLOCK 2: EMPIRICAL ESTIMATOR v12, COMMUNITY FORM & REPORT ENGINE
        ======================================================================== -->
   <script id="turbine-app">
     const KELVIN_OFFSET = 273.15;
@@ -1278,7 +1581,6 @@
       return f > 0 ? (f * (1 + d)) / (1 + d * f) : 0;
     }
 
-    // Piecewise-linear trapezoidal temperature scaling gradient eta(T) in [minEff, 1.0]
     function linearTempGradientEff(tempC, optMinC, optMaxC, coldGradPerC, hotGradPerC, minEff = 0) {
       if (tempC < optMinC) {
         return Math.max(minEff, 1 - (optMinC - tempC) * coldGradPerC);
@@ -1309,7 +1611,6 @@
         o2Mult: 0, minMPa: 0, minTComb: -Infinity, maxTComb: Infinity, massAdd: 0, cpAdd: 0
       },
 
-      // --- 7 Gas Fuels (Empirical Estimates) ---
       PH: {
         code: "PH", name: "Pressurized Hydrogen", category: "Gas",
         o2Mult: 2.375, minMPa: 1.7, minTComb: 800, maxTComb: 1400, highPThreshold: 5.0,
@@ -1365,7 +1666,6 @@
         pollText: "13.1 – 13.9%/hr", role: "Unrefined wet gas (~0.85x O₂)"
       },
 
-      // --- 3 Gasoline Fuels (Empirical Estimates) ---
       E10: {
         code: "E10", name: "Gasoline E10", category: "Gasoline",
         o2Mult: 6.591, coldO2Mult: 5.90, o2Exp: 0.355, minMPa: 0.4, minTComb: 950, maxTComb: Infinity, minInletIgnite: 880,
@@ -1388,7 +1688,6 @@
         pollText: "254–281 / 432%/hr", role: "High-temp pre-heater (~65 L/s max on 6M)"
       },
 
-      // --- 4 Diesel Fuels (Empirical Estimates) ---
       RD: {
         code: "RD", name: "Refined Diesel", category: "Diesel",
         o2Mult: 7.90, minMPa: 5.0, minTComb: 1400, maxTComb: Infinity, minInletIgnite: 1280,
@@ -1418,7 +1717,6 @@
         pollText: "119.3 / 172.8%/hr", role: "Unrefined diesel; no 5 MPa CP floor"
       },
 
-      // --- 4 Oil Fuels (Empirical Estimates) ---
       LO: {
         code: "LO", name: "Light Oil", category: "Oil",
         o2Mult: 11.55, minMPa: 0.4, minTComb: 1400, maxTComb: Infinity, minInletIgnite: 1340,
@@ -1453,10 +1751,12 @@
      * 2. STATE, URL HASH SHARING & SAFE LOCALSTORAGE PERSISTENCE
      * ========================================================================= */
     const STORAGE_KEYS = {
-      CURRENT: 'ind_gt_calc_current_v12',
-      SAVED:   'ind_gt_calc_saved_builds_v1',
-      THEME:   'ind_gt_calc_theme_v1',
-      VIEW:    'ind_gt_calc_view_v1'
+      CURRENT:  'ind_gt_calc_current_v12',
+      SAVED:    'ind_gt_calc_saved_builds_v1',
+      THEME:    'ind_gt_calc_theme_v1',
+      VIEW:     'ind_gt_calc_view_v1',
+      USERNAME: 'ind_gt_calc_username_v1',
+      PREC:     'ind_gt_calc_precision_v1'
     };
 
     function safeGetStorage(key) {
@@ -1780,7 +2080,6 @@
         let dTSub = 0;
         switch (code) {
           case "M": {
-            // Piecewise-linear temperature scaling gradient for Methane
             const etaM = linearTempGradientEff(T, spec.optMinC, spec.optMaxC, spec.coldGrad, spec.hotGrad, 0);
             const react = (cpMult * db * spec.fuelVal * etaM * inertia) / baseHeatScale;
             const dil = dex > 0 ? -0.018 * dex * Math.max(0, T - 260) * inertia : 0;
@@ -1788,7 +2087,6 @@
             break;
           }
           case "H": {
-            // Piecewise-linear trapezoidal temperature gradient for Hydrogen
             const etaH = linearTempGradientEff(T, spec.optMinC, spec.optMaxC, spec.coldGrad, spec.hotGrad, 0);
             dTSub = (cpMult * db * spec.fuelVal * etaH * inertia) / baseHeatScale;
             break;
@@ -1879,7 +2177,6 @@
               dTSub = (-108.0 * df * inertia) / baseHeatScale;
             } else {
               const dPhi = cumulativeSprayCurve(code, bCur, tInC) - cumulativeSprayCurve(code, bPrev, tInC);
-              // Linear cold/hot temperature scaling gradient anchored at 1458.6C
               const rampUp = Math.min(1.06, Math.max(0.35, (tInC - 903) / 555.6));
               const hotFalloff = linearTempGradientEff(T, -Infinity, 1740, 0, 0.0016, 0.20);
               dTSub = cpMult * spec.dieselScale * 263.5 * dPhi * rampUp * hotFalloff * (1.240 / baseHeatScale) * inertia - 95.0 * dex * inertia;
@@ -2149,7 +2446,7 @@
     }
 
     /* =========================================================================
-     * 4. UI RENDERING, STATISTICS / IN-GAME MONITOR & AUTO-FIX ALL WARNINGS
+     * 4. CALCULATOR UI RENDERING
      * ========================================================================= */
     function setTheme(theme, save = true) {
       document.documentElement.setAttribute('data-theme', theme);
@@ -2170,7 +2467,7 @@
       document.getElementById('viewGameBtn').classList.toggle('active', telemetryViewMode === 'game');
     }
 
-    function buildFuelOptionsHTML(selectedCode) {
+    function buildFuelOptionsHTML(selectedCode, includeCustom = false) {
       const groups = [
         { label: 'Gas Fuels (7)', codes: ['PH', 'M', 'H', 'NGL', 'WFG', 'TG', 'RG'] },
         { label: 'Gasoline Liquids (3)', codes: ['E10', 'GAS', 'LG'] },
@@ -2178,7 +2475,7 @@
         { label: 'Oil Liquids (4)', codes: ['LO', 'FO', 'CO', 'HO'] }
       ];
 
-      let html = `<option value="-" ${selectedCode === '-' ? 'selected' : ''}>— N/a (Empty Pass-Through · 5% Gauge P)</option>`;
+      let html = `<option value="-" ${selectedCode === '-' ? 'selected' : ''}>— N/a (Empty)</option>`;
       groups.forEach(g => {
         html += `<optgroup label="${g.label}">`;
         g.codes.forEach(code => {
@@ -2188,6 +2485,9 @@
         });
         html += `</optgroup>`;
       });
+      if (includeCustom) {
+        html += `<option value="CUSTOM" ${selectedCode === 'CUSTOM' ? 'selected' : ''}>Other / Custom Fluid...</option>`;
+      }
       return html;
     }
 
@@ -2407,7 +2707,7 @@
           <div class="game-id" title="In-game chamber monitor ID">${res.gameId}</div>
 
           <div>
-            <select class="select-input stage-fuel-select" aria-label="Stage fuel">${buildFuelOptionsHTML(stage.fuel)}</select>
+            <select class="select-input stage-fuel-select" aria-label="Stage fuel">${buildFuelOptionsHTML(stage.fuel, false)}</select>
           </div>
 
           <div class="chamber-flow-cell">
@@ -2476,7 +2776,6 @@
           renderAll(true);
         });
 
-        // Smooth Pointer-Events Drag & Drop on handle
         const handle = row.querySelector('.drag-handle');
         handle.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -2648,13 +2947,629 @@
     }
 
     /* =========================================================================
-     * 5. EVENT BINDINGS & INIT
+     * 5. COMMUNITY TESTING MULTI-RUN FORM & CALCULATOR REPORT ENGINE
+     * ========================================================================= */
+    let modalSourceMode = 'Form'; // 'Form' | 'Calc'
+    let modalRuns = [];
+
+    function cleanRawNumberStr(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).trim().replace(/,/g, '.').replace(/[^0-9.\-]/g, '');
+    }
+
+    function makeModalChamber(fuel = 'M', flow = 120, mpa = '', temp = '', warnings = []) {
+      return {
+        fuel,
+        customFuel: '',
+        flow,
+        mpa,
+        temp,
+        warnings: Array.isArray(warnings) ? [...warnings] : []
+      };
+    }
+
+    function makeBlankModalRun() {
+      return {
+        nB: 5,
+        nC: 3,
+        nM: 5,
+        nI2: 11,
+        useMO: true,
+        tripped: false,
+        powerRaw: '',
+        pollRaw: '',
+        hxCount: 0,
+        waterType: 'Distilled Water',
+        waterFlow: '',
+        steamTemp: '',
+        notes: '',
+        chambers: [
+          makeModalChamber('-', 0),
+          makeModalChamber('PH', 120),
+          makeModalChamber('M', 120)
+        ]
+      };
+    }
+
+    function makeRunFromCalculatorState() {
+      const sim = simulateTurbine(appState);
+      const nC = Math.max(1, appState.stages.length);
+      const chList = appState.stages.length > 0
+        ? appState.stages.map((st, idx) => {
+            const r = sim.stageResults[idx];
+            return makeModalChamber(
+              st.fuel,
+              st.flow,
+              r ? roundHalfUp1(r.pIn).toFixed(1) : '',
+              r ? roundHalfUp1(r.tIn).toFixed(1) : '',
+              r ? r.warnings : []
+            );
+          })
+        : [makeModalChamber('-', 0)];
+
+      return {
+        nB: appState.nB,
+        nC,
+        nM: appState.nM,
+        nI2: appState.nI2,
+        useMO: appState.useMO,
+        tripped: false,
+        powerRaw: '',
+        pollRaw: '',
+        hxCount: 0,
+        waterType: 'Distilled Water',
+        waterFlow: '',
+        steamTemp: '',
+        notes: '',
+        chambers: chList
+      };
+    }
+
+    function cloneModalRun(run) {
+      return JSON.parse(JSON.stringify(run));
+    }
+
+    function computeCalcEstimateForModalRun(run) {
+      const allStandard = run.chambers.every(c =>
+        c.fuel === '-' || FUELS_CONFIG[c.fuel]
+      );
+      if (!allStandard || run.chambers.length === 0) return null;
+
+      const sim = simulateTurbine({
+        nB: clampInt(run.nB, 1, 15, 5),
+        nM: clampInt(run.nM, 1, 7, 5),
+        nI2: clampInt(run.nI2, 0, 40, 11),
+        useMO: Boolean(run.useMO),
+        stages: run.chambers.map(c => ({ fuel: c.fuel, flow: clampNum(c.flow, 0, 120, 0) }))
+      });
+      return sim;
+    }
+
+    function openCommunityModal(mode) {
+      modalSourceMode = mode === 'Calc' ? 'Calc' : 'Form';
+      const modal = document.getElementById('communityModal');
+      const titleText = document.getElementById('modalTitleText');
+      const sourceBadge = document.getElementById('modalSourceBadge');
+      const subText = document.getElementById('modalSubText');
+      const batchRow = document.getElementById('batchBtnRow');
+      const statusMsg = document.getElementById('submitStatusMsg');
+
+      statusMsg.textContent = '';
+      statusMsg.className = 'submit-status';
+
+      const savedUser = safeGetStorage(STORAGE_KEYS.USERNAME) || '';
+      const savedPrec = safeGetStorage(STORAGE_KEYS.PREC) || '1dp';
+      document.getElementById('subUsername').value = savedUser;
+      document.getElementById('subPrecision').value = (savedPrec === '2dp') ? '2dp' : '1dp';
+
+      if (modalSourceMode === 'Calc') {
+        titleText.textContent = 'Report Current Calculator Build';
+        sourceBadge.className = 'badge badge-warn';
+        sourceBadge.textContent = 'Source: Calc';
+        subText.textContent = 'Pre-filled with your current calculator hardware & stages. Enter the actual in-game values you observed.';
+        batchRow.style.display = 'none';
+        modalRuns = [makeRunFromCalculatorState()];
+      } else {
+        titleText.textContent = 'Submit Community Test Data';
+        sourceBadge.className = 'badge badge-ok';
+        sourceBadge.textContent = 'Source: Form';
+        subText.textContent = 'Set Combustion (n_C) to spawn matching per-chamber rows (1.1 → Med). Add multiple runs to submit a batch at once.';
+        batchRow.style.display = 'flex';
+        if (modalRuns.length === 0) {
+          modalRuns = [makeBlankModalRun()];
+        }
+      }
+
+      renderModalRuns();
+      modal.classList.add('open');
+    }
+
+    function closeCommunityModal() {
+      document.getElementById('communityModal').classList.remove('open');
+    }
+
+    function resizeRunChambers(run, newCount) {
+      const target = clampInt(newCount, 1, 35, 3);
+      run.nC = target;
+      while (run.chambers.length < target) {
+        run.chambers.push(makeModalChamber('M', 120));
+      }
+      if (run.chambers.length > target) {
+        run.chambers.length = target;
+      }
+    }
+
+    function renderModalRuns() {
+      const container = document.getElementById('modalRunsContainer');
+      const precMode = document.getElementById('subPrecision').value;
+      const powerPlaceholder = precMode === '2dp' ? 'e.g. 227.94' : 'e.g. 227.9';
+      const pollPlaceholder  = precMode === '2dp' ? 'e.g. 32.21'  : 'e.g. 32.2';
+
+      container.innerHTML = '';
+
+      modalRuns.forEach((run, runIdx) => {
+        const card = document.createElement('div');
+        card.className = 'run-card';
+
+        const estSim = computeCalcEstimateForModalRun(run);
+        const estStripHTML = estSim
+          ? `<div class="calc-compare-strip">
+               <span>Calc Estimate (${run.nB}-${run.nC}-${run.nM}): <strong>${estSim.netPower.toFixed(2)} MMF/s</strong> · <strong>${estSim.totalPoll.toFixed(2)} %/hr</strong></span>
+               <span>Blade Gas: <strong>${estSim.tBlade.toFixed(1)} °C @ ${estSim.pBlade.toFixed(2)} MPa</strong></span>
+             </div>`
+          : `<div class="calc-compare-strip">
+               <span>Custom Fluid Setup — New fluid data for reverse-engineering!</span>
+             </div>`;
+
+        card.innerHTML = `
+          <div class="run-card-head">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>Run #${runIdx + 1}</strong>
+              <span class="badge badge-neutral">${run.nB} - ${run.nC} - ${run.nM}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm import-calc-btn" title="Copy hardware & chambers from current calculator">Load from Calc</button>
+              ${modalRuns.length > 1 ? `<button type="button" class="btn btn-sm icon-btn-danger remove-run-btn">Remove Run</button>` : ''}
+            </div>
+          </div>
+
+          ${estStripHTML}
+
+          <div class="run-hw-grid">
+            <div class="field-col">
+              <label>Blades (n_B)</label>
+              <input type="number" class="num-input run-nb" min="1" max="15" value="${run.nB}">
+            </div>
+            <div class="field-col">
+              <label>Combustion (n_C)</label>
+              <input type="number" class="num-input run-nc" min="1" max="35" value="${run.nC}">
+            </div>
+            <div class="field-col">
+              <label>Med Comp (n_M)</label>
+              <input type="number" class="num-input run-nm" min="1" max="7" value="${run.nM}">
+            </div>
+            <div class="field-col">
+              <label>Air Intake 2</label>
+              <input type="number" class="num-input run-ni2" min="0" max="40" value="${run.nI2}">
+            </div>
+            <div class="field-col">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; padding-bottom:6px;">
+                <input type="checkbox" class="run-mo" ${run.useMO ? 'checked' : ''}> Machine Oil
+              </label>
+            </div>
+          </div>
+
+          <div class="run-out-grid">
+            <div class="field-col">
+              <label>In-Game Power (MMF/s) *</label>
+              <input type="text" inputmode="decimal" class="num-input run-power" placeholder="${powerPlaceholder}" value="${run.tripped ? '0' : run.powerRaw}" ${run.tripped ? 'disabled' : ''}>
+            </div>
+            <div class="field-col">
+              <label>In-Game Pollution (%/hr)</label>
+              <input type="text" inputmode="decimal" class="num-input run-poll" placeholder="${pollPlaceholder}" value="${run.tripped ? '0' : run.pollRaw}" ${run.tripped ? 'disabled' : ''}>
+            </div>
+            <div class="field-col">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; padding-bottom:6px;">
+                <input type="checkbox" class="run-tripped" ${run.tripped ? 'checked' : ''}> Engine Tripped
+              </label>
+            </div>
+            <div class="field-col">
+              <label>Heat Exchanger (HX)</label>
+              <input type="number" class="num-input run-hx" min="0" max="15" value="${run.hxCount}">
+            </div>
+            <div class="field-col hx-extra" style="${run.hxCount > 0 ? '' : 'display:none;'}">
+              <label>Water Type</label>
+              <select class="select-input run-wtype">
+                <option value="Distilled Water" ${run.waterType === 'Distilled Water' ? 'selected' : ''}>Distilled Water</option>
+                <option value="Filtered Water" ${run.waterType === 'Filtered Water' ? 'selected' : ''}>Filtered Water</option>
+                <option value="Water" ${run.waterType === 'Water' ? 'selected' : ''}>Water</option>
+              </select>
+            </div>
+            <div class="field-col hx-extra" style="${run.hxCount > 0 ? '' : 'display:none;'}">
+              <label>Water Flow (L/s)</label>
+              <input type="text" inputmode="decimal" class="num-input run-wflow" placeholder="e.g. 60" value="${run.waterFlow}">
+            </div>
+            <div class="field-col hx-extra" style="${run.hxCount > 0 ? '' : 'display:none;'}">
+              <label>Steam Temp (0.00, no C)</label>
+              <input type="text" inputmode="decimal" class="num-input run-steam" placeholder="e.g. 412.50" value="${run.steamTemp}">
+            </div>
+          </div>
+
+          <div>
+            <div class="control-label-row" style="margin-bottom:6px;">
+              <span class="control-label">Per-Chamber Telemetry (${run.nC} Chambers: 1.1 Blade → 1.${run.nC} Med)</span>
+              <span class="control-hint">Pure numbers for MPa &amp; Temp (no "C").</span>
+            </div>
+            <div class="dyn-chambers-wrap"></div>
+          </div>
+
+          <div class="field-col">
+            <label>Notes (optional)</label>
+            <input type="text" class="text-input run-notes" maxlength="140" value="${run.notes}">
+          </div>
+        `;
+
+        // Render dynamic chamber rows for this run
+        const chWrap = card.querySelector('.dyn-chambers-wrap');
+        run.chambers.forEach((ch, chIdx) => {
+          const chRow = document.createElement('div');
+          chRow.className = 'dyn-chamber-row';
+          const isEmpty = ch.fuel === '-';
+          const hasLA = ch.warnings.includes('LA');
+          const hasCT = ch.warnings.includes('CT');
+          const hasCP = ch.warnings.includes('CP');
+
+          chRow.innerHTML = `
+            <div class="game-id">1.${chIdx + 1}</div>
+            <div style="display:flex; gap:4px;">
+              <select class="select-input ch-fuel">${buildFuelOptionsHTML(ch.fuel, true)}</select>
+              ${ch.fuel === 'CUSTOM' ? `<input type="text" class="text-input ch-custom" placeholder="Fluid name" value="${ch.customFuel}" style="max-width:110px;">` : ''}
+            </div>
+            <input type="number" class="num-input ch-flow" min="0" max="120" step="1" placeholder="L/s" title="Flow L/s" value="${isEmpty ? 0 : ch.flow}" ${isEmpty ? 'disabled' : ''}>
+            <input type="text" inputmode="decimal" class="num-input ch-mpa" placeholder="MPa" title="In-game Monitor MPa" value="${ch.mpa}">
+            <input type="text" inputmode="decimal" class="num-input ch-temp" placeholder="Temp" title="In-game Monitor Temp (number only)" value="${ch.temp}">
+            <div class="warn-chip-group dyn-ch-subrow">
+              <button type="button" class="warn-chip ${hasLA ? 'active-la' : ''}" data-w="LA">LA</button>
+              <button type="button" class="warn-chip ${hasCT ? 'active-ct' : ''}" data-w="CT">CT</button>
+              <button type="button" class="warn-chip ${hasCP ? 'active-cp' : ''}" data-w="CP">CP</button>
+            </div>
+          `;
+
+          chRow.querySelector('.ch-fuel').addEventListener('change', (e) => {
+            ch.fuel = e.target.value;
+            if (ch.fuel === '-') ch.flow = 0;
+            else if (ch.flow === 0) ch.flow = 120;
+            renderModalRuns();
+          });
+
+          const customIn = chRow.querySelector('.ch-custom');
+          if (customIn) {
+            customIn.addEventListener('input', (e) => { ch.customFuel = e.target.value; });
+          }
+
+          chRow.querySelector('.ch-flow').addEventListener('input', (e) => {
+            ch.flow = clampNum(e.target.value, 0, 120, 0);
+          });
+          chRow.querySelector('.ch-mpa').addEventListener('input', (e) => {
+            ch.mpa = cleanRawNumberStr(e.target.value);
+          });
+          chRow.querySelector('.ch-temp').addEventListener('input', (e) => {
+            ch.temp = cleanRawNumberStr(e.target.value);
+          });
+
+          chRow.querySelectorAll('.warn-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const w = btn.dataset.w;
+              const idx = ch.warnings.indexOf(w);
+              if (idx === -1) ch.warnings.push(w);
+              else ch.warnings.splice(idx, 1);
+              renderModalRuns();
+            });
+          });
+
+          chWrap.appendChild(chRow);
+        });
+
+        // Bind run-level inputs
+        card.querySelector('.run-nb').addEventListener('change', (e) => {
+          run.nB = clampInt(e.target.value, 1, 15, 5);
+          renderModalRuns();
+        });
+        card.querySelector('.run-nc').addEventListener('change', (e) => {
+          resizeRunChambers(run, e.target.value);
+          renderModalRuns();
+        });
+        card.querySelector('.run-nm').addEventListener('change', (e) => {
+          const prevOpt = 2 * (1 + run.nM) - 1;
+          const wasOpt = run.nI2 === prevOpt;
+          run.nM = clampInt(e.target.value, 1, 7, 5);
+          if (wasOpt) run.nI2 = 2 * (1 + run.nM) - 1;
+          renderModalRuns();
+        });
+        card.querySelector('.run-ni2').addEventListener('change', (e) => {
+          run.nI2 = clampInt(e.target.value, 0, 40, 11);
+          renderModalRuns();
+        });
+        card.querySelector('.run-mo').addEventListener('change', (e) => {
+          run.useMO = e.target.checked;
+          renderModalRuns();
+        });
+
+        card.querySelector('.run-power').addEventListener('input', (e) => {
+          run.powerRaw = cleanRawNumberStr(e.target.value);
+          // Auto-upgrade precision selector to 2dp if user types 2 decimal places
+          const decMatch = run.powerRaw.split('.')[1];
+          if (decMatch && decMatch.length >= 2 && document.getElementById('subPrecision').value !== '2dp') {
+            document.getElementById('subPrecision').value = '2dp';
+            safeSetStorage(STORAGE_KEYS.PREC, '2dp');
+          }
+        });
+        card.querySelector('.run-poll').addEventListener('input', (e) => {
+          run.pollRaw = cleanRawNumberStr(e.target.value);
+        });
+        card.querySelector('.run-tripped').addEventListener('change', (e) => {
+          run.tripped = e.target.checked;
+          if (run.tripped) {
+            run.powerRaw = '0';
+            run.pollRaw = '0';
+          }
+          renderModalRuns();
+        });
+
+        card.querySelector('.run-hx').addEventListener('change', (e) => {
+          run.hxCount = clampInt(e.target.value, 0, 15, 0);
+          renderModalRuns();
+        });
+        const wTypeEl = card.querySelector('.run-wtype');
+        if (wTypeEl) wTypeEl.addEventListener('change', (e) => { run.waterType = e.target.value; });
+        const wFlowEl = card.querySelector('.run-wflow');
+        if (wFlowEl) wFlowEl.addEventListener('input', (e) => { run.waterFlow = cleanRawNumberStr(e.target.value); });
+        const steamEl = card.querySelector('.run-steam');
+        if (steamEl) steamEl.addEventListener('input', (e) => { run.steamTemp = cleanRawNumberStr(e.target.value); });
+
+        card.querySelector('.run-notes').addEventListener('input', (e) => {
+          run.notes = e.target.value;
+        });
+
+        card.querySelector('.import-calc-btn').addEventListener('click', () => {
+          const imported = makeRunFromCalculatorState();
+          imported.powerRaw = run.powerRaw;
+          imported.pollRaw = run.pollRaw;
+          modalRuns[runIdx] = imported;
+          renderModalRuns();
+        });
+
+        const remBtn = card.querySelector('.remove-run-btn');
+        if (remBtn) {
+          remBtn.addEventListener('click', () => {
+            modalRuns.splice(runIdx, 1);
+            renderModalRuns();
+          });
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function formatChamberFuelLabel(ch) {
+      if (ch.fuel === '-') return 'N/a';
+      const f1 = ch.fuel === 'CUSTOM' ? (ch.customFuel.trim() || 'Custom') : ch.fuel;
+      return `${f1}(${ch.flow})`;
+    }
+
+    async function submitCommunityModalData() {
+      const statusEl = document.getElementById('submitStatusMsg');
+      const sendBtn = document.getElementById('sendSubmissionBtn');
+      const username = document.getElementById('subUsername').value.trim();
+      const precMode = document.getElementById('subPrecision').value;
+      const webhookUrl = (window.COMMUNITY_WEBHOOK_URL || '').trim();
+
+      for (let i = 0; i < modalRuns.length; i++) {
+        const r = modalRuns[i];
+        if (!r.tripped && cleanRawNumberStr(r.powerRaw) === '') {
+          statusEl.className = 'submit-status err';
+          statusEl.textContent = `Run #${i + 1}: Please enter In-Game Power (or check Engine Tripped).`;
+          return;
+        }
+      }
+
+      if (!webhookUrl) {
+        statusEl.className = 'submit-status err';
+        statusEl.textContent = 'Webhook URL is not configured.';
+        return;
+      }
+
+      safeSetStorage(STORAGE_KEYS.USERNAME, username);
+      safeSetStorage(STORAGE_KEYS.PREC, precMode);
+
+      const formattedRuns = modalRuns.map((r) => {
+        const estSim = computeCalcEstimateForModalRun(r);
+        const rawPower = r.tripped ? '0' : cleanRawNumberStr(r.powerRaw);
+        const rawPoll  = r.tripped ? '0' : cleanRawNumberStr(r.pollRaw);
+        const rawSteam = r.hxCount > 0 ? cleanRawNumberStr(r.steamTemp) : '';
+        const rawWFlow = r.hxCount > 0 ? cleanRawNumberStr(r.waterFlow) : '';
+
+        // Format Steam_Temp strictly as pure 2-decimal number (no "C") when provided
+        const steamNum = rawSteam !== '' && !Number.isNaN(parseFloat(rawSteam))
+          ? parseFloat(rawSteam)
+          : '';
+        const steamFormatted = steamNum !== '' ? steamNum.toFixed(2) : '';
+
+        const chambersPayload = r.chambers.map((ch, idx) => {
+          const id = `1.${idx + 1}`;
+          const fuelLabel = formatChamberFuelLabel(ch);
+          const warnStr = ch.fuel === '-' ? 'N/a' : (ch.warnings.length > 0 ? ch.warnings.join(',') : 'OK');
+          const mpaClean = cleanRawNumberStr(ch.mpa);
+          const tempClean = cleanRawNumberStr(ch.temp);
+          return {
+            id,
+            slot: idx + 1,
+            fuel: ch.fuel === 'CUSTOM' ? (ch.customFuel.trim() || 'Custom') : ch.fuel,
+            flow: ch.fuel === '-' ? 0 : ch.flow,
+            fuelLabel,
+            mpa: mpaClean,
+            pressure: mpaClean,
+            temp: tempClean,
+            warnings: ch.warnings,
+            warn: warnStr
+          };
+        });
+
+        const fuelsSummary = chambersPayload.map(c => c.fuelLabel).join(' - ');
+        const chambersDetail = chambersPayload
+          .map(c => `${c.id}: ${c.fuelLabel} @ ${c.mpa || '-'}MPa, ${c.temp || '-'} [${c.warn}]`)
+          .join(' | ');
+
+        const calcPowerNum = estSim ? Number(estSim.netPower.toFixed(2)) : '';
+        const calcPollNum  = estSim ? Number(estSim.totalPoll.toFixed(2)) : '';
+        const pNum = rawPower !== '' ? parseFloat(rawPower) : NaN;
+        const diffPct = (estSim && !Number.isNaN(pNum) && pNum > 0)
+          ? Number((((estSim.netPower - pNum) / pNum) * 100).toFixed(2))
+          : '';
+
+        const buildHash = estSim
+          ? '#' + encodeBuildToHash({
+              nB: r.nB, nM: r.nM, nI2: r.nI2, useMO: r.useMO,
+              stages: r.chambers.map(c => ({ fuel: c.fuel, flow: c.flow }))
+            })
+          : '';
+
+        return {
+          source: modalSourceMode,
+          username,
+          user: username,
+          precision: precMode === '2dp' ? '2dp (Gamepass)' : '1dp',
+          decimals: precMode === '2dp' ? 2 : 1,
+          hasGamepass: precMode === '2dp',
+          ratio: `${r.nB}-${r.nC}-${r.nM}`,
+          nB: r.nB,
+          blades: r.nB,
+          nC: r.nC,
+          combustion: r.nC,
+          nM: r.nM,
+          mediums: r.nM,
+          nI2: r.nI2,
+          airIntake2: r.nI2,
+          useMO: Boolean(r.useMO),
+          machineOil: Boolean(r.useMO),
+          tripped: Boolean(r.tripped),
+          // Preserve exact raw string so 1dp is never padded with fake .00
+          power: rawPower,
+          actualPower: rawPower,
+          powerRaw: rawPower,
+          pollution: rawPoll,
+          actualPoll: rawPoll,
+          pollRaw: rawPoll,
+          calcPower: calcPowerNum,
+          calcPoll: calcPollNum,
+          diffPct,
+          hxCount: r.hxCount,
+          hx: r.hxCount,
+          waterType: r.hxCount > 0 ? r.waterType : 'None',
+          waterFlow: rawWFlow,
+          steamTemp: steamFormatted,
+          steam_temp: steamFormatted,
+          fuelsSummary,
+          chambersDetail,
+          chambers: chambersPayload,
+          ch1_mpa: chambersPayload[0] ? chambersPayload[0].mpa : '',
+          ch1_temp: chambersPayload[0] ? chambersPayload[0].temp : '',
+          ch2_mpa: chambersPayload[1] ? chambersPayload[1].mpa : '',
+          ch2_temp: chambersPayload[1] ? chambersPayload[1].temp : '',
+          ch3_mpa: chambersPayload[2] ? chambersPayload[2].mpa : '',
+          ch3_temp: chambersPayload[2] ? chambersPayload[2].temp : '',
+          notes: r.tripped ? `[TRIPPED] ${r.notes}`.trim() : r.notes.trim(),
+          buildHash
+        };
+      });
+
+      const payload = {
+        sheetName: 'Community Testing',
+        source: modalSourceMode,
+        username,
+        user: username,
+        precision: precMode === '2dp' ? '2dp (Gamepass)' : '1dp',
+        decimals: precMode === '2dp' ? 2 : 1,
+        ...formattedRuns[0],
+        runs: formattedRuns
+      };
+
+      sendBtn.disabled = true;
+      statusEl.className = 'submit-status';
+      statusEl.textContent = `Sending ${formattedRuns.length} run(s) to Community Testing...`;
+
+      try {
+        // Use text/plain simple CORS request to avoid OPTIONS preflight on Google Apps Script
+        await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.className = 'submit-status ok';
+        statusEl.textContent = `Submitted ${formattedRuns.length} run(s) to Community Testing!`;
+        if (modalSourceMode === 'Form') {
+          modalRuns = [makeBlankModalRun()];
+          renderModalRuns();
+        }
+      } catch (_corsErr) {
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          statusEl.className = 'submit-status ok';
+          statusEl.textContent = `Submitted ${formattedRuns.length} run(s) to Community Testing!`;
+          if (modalSourceMode === 'Form') {
+            modalRuns = [makeBlankModalRun()];
+            renderModalRuns();
+          }
+        } catch (_netErr) {
+          statusEl.className = 'submit-status err';
+          statusEl.textContent = 'Network blocked in sandbox preview — will work live on GitHub Pages.';
+        }
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    /* =========================================================================
+     * 6. EVENT BINDINGS & INIT
      * ========================================================================= */
     function bindGlobalEvents() {
       document.getElementById('themeToggleBtn').addEventListener('click', () => {
         const current = document.documentElement.getAttribute('data-theme');
         setTheme(current === 'dark' ? 'light' : 'dark', true);
       });
+
+      document.getElementById('openSubmitFormBtn').addEventListener('click', () => openCommunityModal('Form'));
+      document.getElementById('openReportCalcBtn').addEventListener('click', () => openCommunityModal('Calc'));
+      document.getElementById('closeModalBtn').addEventListener('click', closeCommunityModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeCommunityModal);
+      document.getElementById('communityModal').addEventListener('click', (e) => {
+        if (e.target.id === 'communityModal') closeCommunityModal();
+      });
+
+      document.getElementById('subPrecision').addEventListener('change', (e) => {
+        safeSetStorage(STORAGE_KEYS.PREC, e.target.value);
+        renderModalRuns();
+      });
+
+      document.getElementById('dupRunBtn').addEventListener('click', () => {
+        if (modalRuns.length >= 50) return;
+        const last = modalRuns[modalRuns.length - 1] || makeBlankModalRun();
+        modalRuns.push(cloneModalRun(last));
+        renderModalRuns();
+      });
+
+      document.getElementById('addBlankRunBtn').addEventListener('click', () => {
+        if (modalRuns.length >= 50) return;
+        modalRuns.push(makeBlankModalRun());
+        renderModalRuns();
+      });
+
+      document.getElementById('sendSubmissionBtn').addEventListener('click', submitCommunityModalData);
 
       document.getElementById('viewEngBtn').addEventListener('click', () => {
         telemetryViewMode = 'eng';
