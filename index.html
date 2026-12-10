@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Industrialist v1.1 — Gas Turbine Calculator (v0.6a)</title>
+  <script src="js/gate.js?v=trial2"></script>
+  <script>
+    (function () {
+      var GATE_HASH = '52f84ccfdc573b848c6caf315615e5ba';
+      var resolveReady;
+      window.GateReady = new Promise(function (resolve) { resolveReady = resolve; });
+
+      function applyGate(mode, expiresAt) {
+        var privateMode = mode === 'private' || mode === 'trial';
+        window.GATE_MODE = mode;
+        window.GATE_TRIAL_EXPIRES = expiresAt || 0;
+        window.APP_BUILD = privateMode ? 'p' : 'v06a';
+        document.documentElement.setAttribute('data-build', window.APP_BUILD);
+        document.documentElement.setAttribute('data-gate-mode', mode);
+        if (privateMode) {
+          var robots = document.createElement('meta');
+          robots.setAttribute('name', 'robots');
+          robots.setAttribute('content', 'noindex,nofollow');
+          document.head.appendChild(robots);
+        }
+        resolveReady();
+      }
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var key = params.get('p') || '';
+        var trial = params.get('t') || '';
+        if (key.length > 0 && !!window.GateKey && window.GateKey.cyrb128(key) === GATE_HASH) {
+          applyGate('private', 0);
+          return;
+        }
+        if (trial.length > 0 && window.GateKey && typeof window.GateKey.verifyTrialToken === 'function') {
+          window.GateKey.verifyTrialToken(trial).then(function (result) {
+            if (result && result.valid) applyGate('trial', result.expiresAt);
+            else applyGate(result && result.expired ? 'expired' : 'public', result && result.expiresAt);
+          }).catch(function () { applyGate('public', 0); });
+          return;
+        }
+      } catch (_e) {}
+      applyGate('public', 0);
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="buildIntro" class="build-intro" aria-hidden="true">
+    <div class="build-intro-inner">
+      <div class="build-intro-kicker">Private build</div>
+      <div class="build-intro-title" id="buildIntroTitle">Private build</div>
+      <div class="build-intro-sub">Master-equation preview · 19-fuel bell-curve chamber law</div>
+      <div class="build-intro-track"><span></span></div>
+    </div>
+  </div>
+  <div id="privateNotice" class="private-notice" hidden>
+    <span id="privateNoticeText"><strong>Private build.</strong> This link is unlisted — public visitors still get v0.6a.</span>
+    <a id="privateNoticeLink" href="./">Switch to public v0.6a</a>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Industrialist <span class="brand-divider">/</span> Gas Turbine Calculator</h1>
+            <span class="badge badge-warn">Estimation only</span>
+            <span id="buildBadge" class="badge badge-neutral">v0.6a · Public</span>
+          </div>
+          <p class="brand-sub" id="brandSub">Model v0.6a · 19-fuel Unified Chamber Law · Weibull Blades · Counter-Flow NTU</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="openSubmitFormBtn" class="btn btn-primary btn-sm" type="button" title="Submit one or multiple in-game test runs to Community Testing">
+          + Submit Test Data
+        </button>
+        <button id="openReportCalcBtn" class="btn btn-warn btn-sm" type="button" title="Report actual in-game numbers for the current calculator setup">
+          Report Mismatch
+        </button>
+        <button id="copyBuildUrlBtn" class="btn btn-sm" type="button" title="Encode current build into URL hash &amp; copy link for GitHub Pages sharing">
+          Copy Build URL
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="overview" aria-label="Estimated Performance">
+      <div class="kpi-grid">
+        <div class="kpi-card primary-kpi">
+          <div class="kpi-label">Estimated Net Power</div>
+          <div class="kpi-value-row">
+            <span id="kpiPower" class="kpi-value">231.53</span><span class="kpi-unit">MMF/s</span>
+          </div>
+          <div id="kpiPowerSub" class="kpi-sub">Estimated · Synced at 3600 RPM</div>
+          <div class="kpi-caution">⚠ Do not trust without testing in-game first</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Estimated Pollution</div>
+          <div class="kpi-value-row">
+            <span id="kpiPoll" class="kpi-value">25.90</span><span class="kpi-unit">%/hr</span>
+          </div>
+          <div id="kpiPollSub" class="kpi-sub">Summed across all chambers</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Machine Oil Use</div>
+          <div class="kpi-value-row">
+            <span id="kpiOil" class="kpi-value">3.31</span><span class="kpi-unit">L/s</span>
+          </div>
+          <div id="kpiOilSub" class="kpi-sub">0.50 L/s before sync</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">HX Outlet Temp</div>
+          <div class="kpi-value-row">
+            <span id="kpiHX" class="kpi-value">—</span><span id="kpiHXUnit" class="kpi-unit"></span>
+          </div>
+          <div id="kpiHXSub" class="kpi-sub">Add a heat exchanger in Hardware Setup</div>
+        </div>
+      </div>
+
+      <div class="secondary-meta-bar">
+        <div class="meta-inline-group">
+          <span class="meta-kv">Blade inlet gas <strong id="metaBladeGas">1607.72 °C @ 6.02 MPa</strong></span>
+          <span class="meta-kv">Exhaust gas <strong id="metaExhaustGas">437.3 °C</strong></span>
+          <span class="meta-kv">Chambers <strong id="metaStages">3</strong></span>
+          <span class="meta-kv">Air heat cap <strong id="metaAirScale">1.200x</strong></span>
+          <span class="meta-kv">Total fuel flow <strong id="metaTotalFlow">274 L/s</strong></span>
+        </div>
+        <div id="fuelSummaryPills" class="flow-pills"></div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="stack sidebar">
+        <section class="card" aria-labelledby="hw-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="hw-heading" class="card-title">1. Hardware Setup</h2>
+              <p class="card-sub">Compressor train, airflow and oil</p>
+            </div>
+            <span id="ratioBadge" class="badge badge-ok">5 - 3 - 5</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="bladesInput">Turbine Blades <span class="label-code">n_B</span></label>
+              <span class="control-hint">4–6 optimal · 7+ adds drag</span>
+            </div>
+            <div class="slider-pair">
+              <input id="bladesRange" type="range" min="1" max="15" step="1" value="5" aria-label="Turbine blades slider">
+              <input id="bladesInput" class="num-input" type="number" min="1" max="15" step="1" value="5">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="medInput">Medium Compressors <span class="label-code">n_M</span></label>
+              <span class="control-hint">+1 large comp auto</span>
+            </div>
+            <div class="slider-pair">
+              <input id="medRange" type="range" min="1" max="7" step="1" value="5" aria-label="Medium compressors slider">
+              <input id="medInput" class="num-input" type="number" min="1" max="7" step="1" value="5">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="intakeInput">Air Intake 2 <span class="label-code">n_I2</span></label>
+              <button id="setOptIntakeBtn" class="btn btn-sm" type="button" title="Set intake count to the saturation point">Optimal · <span id="optIntakeLabel">11</span></button>
+            </div>
+            <div class="slider-pair">
+              <input id="intakeRange" type="range" min="0" max="40" step="1" value="11" aria-label="Air Intake 2 slider">
+              <input id="intakeInput" class="num-input" type="number" min="0" max="40" step="1" value="11">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="toggle-row">
+              <div>
+                <div class="control-label">Use Machine Oil</div>
+                <div class="control-hint">×1.40 output boost · consumption = power / 70</div>
+              </div>
+              <label class="switch" aria-label="Use Machine Oil">
+                <input id="oilToggle" type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-group control-divider">
+            <div class="control-label-row">
+              <label class="control-label" for="hxCountInput">Heat Exchangers <span class="label-code">n_HX</span></label>
+              <span class="control-hint">0 power loss · +1 part each</span>
+            </div>
+            <div class="slider-pair">
+              <input id="hxCountRange" type="range" min="0" max="2" step="1" value="0" aria-label="Heat exchanger count slider">
+              <input id="hxCountInput" class="num-input" type="number" min="0" max="2" step="1" value="0">
+            </div>
+          </div>
+
+          <div id="hxFlowGroup" class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="hxFlowInput">HX Water Flow</label>
+              <span id="hxFlowHint" class="control-hint">18.0 °C inlet · L/s</span>
+            </div>
+            <div class="slider-pair">
+              <input id="hxFlowRange" type="range" min="0" max="240" step="10" value="240" aria-label="Heat exchanger water flow slider">
+              <input id="hxFlowInput" class="num-input" type="number" min="0" max="240" step="1" value="240">
+            </div>
+          </div>
+
+          <div id="hxLoopGroup" class="control-group" style="display:none">
+            <div class="control-label-row">
+              <label class="control-label" for="hxLoopSelect">HX Water Loop</label>
+              <span class="control-hint">2 HX only</span>
+            </div>
+            <select id="hxLoopSelect" class="select-input" aria-label="Heat exchanger water loop mode">
+              <option value="hx2hx1">HX2 → HX1 · counter-flow</option>
+              <option value="hx1hx2">HX1 → HX2 · parallel-flow</option>
+              <option value="none">No loop · fresh water per HX</option>
+            </select>
+          </div>
+
+          <div class="diag-list">
+            <div class="diag-item">
+              <span class="diag-key">Build Ratio (B - C - M)</span>
+              <span id="diagRatio" class="diag-val">5 - 3 - 5</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Total Machine Parts</span>
+              <span id="diagParts" class="badge badge-ok">27 / 50 OK</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Airflow Status</span>
+              <span id="diagAir" class="badge badge-ok">100% Optimal</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Est. O₂ Used / Total</span>
+              <span id="diagO2" class="diag-val">5.10 / 5.62x</span>
+            </div>
+            <div class="diag-item">
+              <span class="diag-key">Exhaust / Drowning</span>
+              <span id="diagDrown" class="badge badge-ok">Clean (No Flames)</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="presets-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="presets-heading" class="card-title">2. Presets &amp; Builds</h2>
+              <p class="card-sub">Validated starting points</p>
+            </div>
+            <span class="badge badge-ok">All OK</span>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="presetSelect">Zero-Warning Builds</label>
+            <div class="inline-field">
+              <select id="presetSelect" class="select-input"></select>
+              <button id="loadPresetBtn" class="btn btn-primary" type="button">Load</button>
+            </div>
+          </div>
+
+          <div class="control-group control-divider">
+            <label class="control-label" for="saveBuildName">Save Current Setup</label>
+            <div class="inline-field">
+              <input id="saveBuildName" class="text-input" type="text" maxlength="40" placeholder="e.g. My 6-Med CO Hybrid">
+              <button id="saveBuildBtn" class="btn" type="button">Save</button>
+            </div>
+            <div id="savedBuildsList" class="saved-list"></div>
+          </div>
+        </section>
+      </aside>
+
+      <div class="stack">
+        <section class="card chambers-card" aria-labelledby="stages-heading">
+          <div class="stage-toolbar">
+            <div class="stage-toolbar-head">
+              <div class="stage-toolbar-title">
+                <h2 id="stages-heading" class="card-title">Per-Stage Combustion Chambers</h2>
+                <p class="card-sub">Blade 1.1 → Med Compressor · first-law enthalpy with 2-decimal statistics</p>
+              </div>
+              <div class="seg-toggle" role="group" aria-label="Telemetry display mode">
+                <button id="viewEngBtn" class="seg-btn active" type="button">Statistics</button>
+                <button id="viewGameBtn" class="seg-btn" type="button">In-Game Monitor</button>
+              </div>
+            </div>
+            <div class="stage-toolbar-actions">
+              <div class="action-group">
+                <button id="autoFixAllBtn" class="btn btn-sm" type="button" title="Throttle stages to clear both LA and upper CT warnings">Auto-Fix All</button>
+                <button id="autoThrottleBtn" class="btn btn-sm" type="button" title="Throttle stages that exceed available O₂">Auto-Fix LA</button>
+              </div>
+              <div class="action-group">
+                <button id="addStageTopBtn" class="btn btn-sm btn-primary" type="button">+ Add Stage</button>
+                <button id="addStageBottomBtn" class="btn btn-sm" type="button">+ Add Pre-Heater</button>
+                <button id="clearChambersBtn" class="btn btn-sm btn-ghost-danger" type="button" title="Remove all combustion chambers">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="direction-banner">
+            <span><span class="arrow-up">▲</span> <strong>Blade side · Chamber 1.1</strong> <span class="muted">— hot gas exits into the turbine blades</span></span>
+            <span class="badge badge-neutral" id="directionBuildBadge">v0.6a · 19-Fuel Chamber Law</span>
+          </div>
+
+          <div id="chamberList" class="chamber-list"></div>
+
+          <div class="warning-legend">
+            <span class="legend-item"><span class="badge badge-err">LA</span> <strong>Low Air</strong> — O₂ supply below fuel demand</span>
+            <span class="legend-item"><span class="badge badge-warn">CT</span> <strong>Chamber Temperature</strong> — T_comb outside the fuel window</span>
+            <span class="legend-item"><span class="badge badge-cp">CP</span> <strong>Chamber Pressure</strong> — below the fuel minimum</span>
+          </div>
+
+          <div class="comp-outlet-bar">
+            <span><span class="arrow-down">▼</span> <strong>Medium Compressor Outlet</strong> <span class="muted">feeds the bottom chamber</span></span>
+            <span class="comp-readout">Inlet stream <code id="compOutletReadout">7.00 MPa · 716.08 °C · 5.62x O₂</code></span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <section class="card fuel-card" aria-labelledby="ref-heading">
+      <div class="card-header fuel-header">
+        <div>
+          <h2 id="ref-heading" class="card-title">Fuel Specifications Reference</h2>
+          <p class="card-sub" id="fuelRefSub">Locked v0.6a parameters for all 19 fuels</p>
+        </div>
+        <div id="fuelFilterPills" class="filter-pills">
+          <button class="pill-btn active" type="button" data-cat="ALL">All (19)</button>
+          <button class="pill-btn" type="button" data-cat="Gas">Gas (7)</button>
+          <button class="pill-btn" type="button" data-cat="Gasoline">Gasoline &amp; ETH (4)</button>
+          <button class="pill-btn" type="button" data-cat="Diesel">Diesel (4)</button>
+          <button class="pill-btn" type="button" data-cat="Oil">Oil (4)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="fuel-table">
+          <thead>
+            <tr>
+              <th>Fuel</th>
+              <th>Code</th>
+              <th>Category</th>
+              <th class="num">LHV</th>
+              <th>OK T_comb Window &amp; Min P</th>
+              <th class="num">O₂ Demand @ 120 L/s</th>
+              <th class="num">Pollution (η=1 / η=0)</th>
+              <th>Role &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody id="fuelRefBody"></tbody>
+        </table>
+      </div>
+      <p class="table-hint">Swipe the table horizontally to see every column →</p>
+      <p class="est-note" id="estNote">* For estimation only — always verify a new build in-game before committing to it.</p>
+    </section>
+
+    <footer class="page-footer">
+      <span id="footerVersion">Industrialist v1.1 · Calculator model v0.6a</span>
+      <span>For estimation only · Not affiliated with the game developer</span>
+    </footer>
+  </main>
+
+  <div id="communityModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="communityModalTitle">
+            <span id="modalTitleText">Submit Community Test Data</span>
+            <span id="modalSourceBadge" class="badge badge-ok">Source: Form</span>
+          </h2>
+          <p id="modalSubText">Sends directly to the "Community Testing" sheet tab. Supports multi-run batches and dynamic chamber rows.</p>
+        </div>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <label class="autofill-banner">
+          <input type="checkbox" id="modalAutofillToggle">
+          <span>Auto-fill hardware &amp; chambers from the active calculator settings</span>
+        </label>
+
+        <div class="modal-top-grid">
+          <div class="field-col">
+            <label for="subUsername">Username</label>
+            <input id="subUsername" class="text-input" type="text" maxlength="40">
+          </div>
+          <div class="field-col">
+            <label for="subPrecision">Power &amp; Pollution Precision</label>
+            <select id="subPrecision" class="select-input">
+              <option value="1dp">1 Decimal — Standard (No Gamepass)</option>
+              <option value="2dp">2 Decimals — Gamepass (0.00)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="modalRunsContainer" class="stack"></div>
+
+        <div id="batchBtnRow" class="modal-batch-row">
+          <button id="dupRunBtn" class="btn btn-sm" type="button">+ Duplicate Last Run</button>
+          <button id="addBlankRunBtn" class="btn btn-sm" type="button">+ Add Blank Run</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div id="submitStatusMsg" class="submit-status" aria-live="polite"></div>
+        <div class="modal-footer-actions">
+          <button id="cancelModalBtn" class="btn" type="button">Close</button>
+          <button id="sendSubmissionBtn" class="btn btn-primary" type="button">Submit to Community Testing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">This calculator needs JavaScript enabled to run.</div>
+  </noscript>
+
+  <script>
+    (function () {
+      var started = false;
+      function startApp() {
+        if (started) return;
+        started = true;
+        var script = document.createElement('script');
+        script.src = 'js/app.bundle.js';
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      if (window.GateReady && typeof window.GateReady.then === 'function') {
+        window.GateReady.then(startApp);
+      } else {
+        startApp();
+      }
+    })();
+  </script>
+</body>
+</html>
