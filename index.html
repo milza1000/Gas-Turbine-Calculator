@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Industrialist v1.1 — Gas Turbine Calculator (v0.6a)</title>
+  <title>Industrialist v1.1 — Gas Turbine Calculator (v0.7a)</title>
   <script src="js/gate.js?v=trial2"></script>
   <script>
     (function () {
@@ -59,8 +59,8 @@
     </div>
   </div>
   <div id="privateNotice" class="private-notice" hidden>
-    <span id="privateNoticeText"><strong>Private build.</strong> This link is unlisted — public visitors still get v0.6a.</span>
-    <a id="privateNoticeLink" href="./">Switch to public v0.6a</a>
+    <span id="privateNoticeText"><strong>Private build.</strong> This link is unlisted — public visitors still get v0.7a.</span>
+    <a id="privateNoticeLink" href="./">Switch to public v0.7a</a>
   </div>
   <header class="topbar">
     <div class="topbar-inner">
@@ -75,9 +75,9 @@
           <div class="brand-title-row">
             <h1 class="brand-title">Industrialist <span class="brand-divider">/</span> Gas Turbine Calculator</h1>
             <span class="badge badge-warn">Estimation only</span>
-            <span id="buildBadge" class="badge badge-neutral">v0.6a · Public</span>
+            <span id="buildBadge" class="badge badge-neutral">v0.7a · Public</span>
           </div>
-          <p class="brand-sub" id="brandSub">Model v0.6a · 19-fuel Unified Chamber Law · Weibull Blades · Counter-Flow NTU</p>
+          <p class="brand-sub" id="brandSub">Model v0.7a · 19-fuel Unified Chamber Law · Weibull Blades · Counter-Flow NTU</p>
         </div>
       </div>
 
@@ -148,6 +148,7 @@
           <span class="meta-kv">Chambers <strong id="metaStages">3</strong></span>
           <span class="meta-kv">Air heat cap <strong id="metaAirScale">1.200x</strong></span>
           <span class="meta-kv">Total fuel flow <strong id="metaTotalFlow">274 L/s</strong></span>
+          <span class="meta-kv"><span id="modelAccuracyLabel">Setup accuracy</span> <strong id="modelAccuracy">—</strong></span>
         </div>
         <div id="fuelSummaryPills" class="flow-pills"></div>
       </div>
@@ -181,8 +182,8 @@
               <span class="control-hint">+1 large comp auto</span>
             </div>
             <div class="slider-pair">
-              <input id="medRange" type="range" min="1" max="7" step="1" value="5" aria-label="Medium compressors slider">
-              <input id="medInput" class="num-input" type="number" min="1" max="7" step="1" value="5">
+              <input id="medRange" type="range" min="1" max="8" step="1" value="5" aria-label="Medium compressors slider">
+              <input id="medInput" class="num-input" type="number" min="1" max="8" step="1" value="5">
             </div>
           </div>
 
@@ -216,8 +217,8 @@
               <span class="control-hint">0 power loss · +1 part each</span>
             </div>
             <div class="slider-pair">
-              <input id="hxCountRange" type="range" min="0" max="2" step="1" value="0" aria-label="Heat exchanger count slider">
-              <input id="hxCountInput" class="num-input" type="number" min="0" max="2" step="1" value="0">
+              <input id="hxCountRange" type="range" min="0" max="4" step="1" value="0" aria-label="Heat exchanger count slider">
+              <input id="hxCountInput" class="num-input" type="number" min="0" max="4" step="1" value="0">
             </div>
           </div>
 
@@ -227,21 +228,33 @@
               <span id="hxFlowHint" class="control-hint">18.0 °C inlet · L/s</span>
             </div>
             <div class="slider-pair">
-              <input id="hxFlowRange" type="range" min="0" max="240" step="10" value="240" aria-label="Heat exchanger water flow slider">
-              <input id="hxFlowInput" class="num-input" type="number" min="0" max="240" step="1" value="240">
+              <input id="hxFlowRange" type="range" min="1" max="240" step="1" value="240" aria-label="Heat exchanger water flow slider">
+              <input id="hxFlowInput" class="num-input" type="number" min="1" max="240" step="1" value="240">
             </div>
           </div>
 
-          <div id="hxLoopGroup" class="control-group" style="display:none">
+          <div id="hxInGroup" class="control-group">
             <div class="control-label-row">
-              <label class="control-label" for="hxLoopSelect">HX Water Loop</label>
-              <span class="control-hint">2 HX only</span>
+              <label class="control-label" for="hxInInput">HX Water Inlet</label>
+              <span class="control-hint">18–420 °C · 420 °C cap</span>
             </div>
-            <select id="hxLoopSelect" class="select-input" aria-label="Heat exchanger water loop mode">
-              <option value="hx2hx1">HX2 → HX1 · counter-flow</option>
-              <option value="hx1hx2">HX1 → HX2 · parallel-flow</option>
-              <option value="none">No loop · fresh water per HX</option>
-            </select>
+            <div class="slider-pair">
+              <input id="hxInRange" type="range" min="18" max="420" step="1" value="18" aria-label="Heat exchanger water inlet temperature slider">
+              <input id="hxInInput" class="num-input" type="number" min="18" max="420" step="0.1" value="18.0">
+            </div>
+          </div>
+
+          <div id="hxSeriesGroup" class="control-group" style="display:none">
+            <div class="toggle-row">
+              <div>
+                <div class="control-label">Counter-Flow Series</div>
+                <div class="control-hint">Water HX n → HX1 · off = independent fresh water</div>
+              </div>
+              <label class="switch" aria-label="Connect HX units in counter-flow series">
+                <input id="hxSeriesToggle" type="checkbox">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
           </div>
 
           <div class="diag-list">
@@ -324,15 +337,15 @@
 
           <div class="direction-banner">
             <span><span class="arrow-up">▲</span> <strong>Blade side · Chamber 1.1</strong> <span class="muted">— hot gas exits into the turbine blades</span></span>
-            <span class="badge badge-neutral" id="directionBuildBadge">v0.6a · 19-Fuel Chamber Law</span>
+            <span class="badge badge-neutral" id="directionBuildBadge">v0.7a · 19-Fuel Chamber Law</span>
           </div>
 
           <div id="chamberList" class="chamber-list"></div>
 
           <div class="warning-legend">
             <span class="legend-item"><span class="badge badge-err">LA</span> <strong>Low Air</strong> — O₂ supply below fuel demand</span>
-            <span class="legend-item"><span class="badge badge-warn">CT</span> <strong>Chamber Temperature</strong> — T_comb outside the fuel window</span>
             <span class="legend-item"><span class="badge badge-cp">CP</span> <strong>Chamber Pressure</strong> — below the fuel minimum</span>
+            <span class="legend-item"><span class="badge badge-warn">CT</span> <strong>Chamber Temperature</strong> — T_comb outside the fuel window</span>
           </div>
 
           <div class="comp-outlet-bar">
@@ -348,7 +361,7 @@
       <div class="card-header fuel-header">
         <div>
           <h2 id="ref-heading" class="card-title">Fuel Specifications Reference</h2>
-          <p class="card-sub" id="fuelRefSub">Locked v0.6a parameters for all 19 fuels</p>
+          <p class="card-sub" id="fuelRefSub">Public v0.7a reference parameters for all 19 fuels</p>
         </div>
         <div id="fuelFilterPills" class="filter-pills">
           <button class="pill-btn active" type="button" data-cat="ALL">All (19)</button>
@@ -380,7 +393,7 @@
     </section>
 
     <footer class="page-footer">
-      <span id="footerVersion">Industrialist v1.1 · Calculator model v0.6a</span>
+      <span id="footerVersion">Industrialist v1.1 · Calculator model v0.7a</span>
       <span>For estimation only · Not affiliated with the game developer</span>
     </footer>
   </main>

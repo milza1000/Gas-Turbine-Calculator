@@ -10,7 +10,8 @@ Static GitHub Pages calculator for planning Industrialist gas-turbine builds.
   and oxygen demand.
 - Calculates estimated net power, pollution, machine-oil use and blade/exhaust
   temperatures from the compressor, chamber and turbine setup.
-- Supports up to two heat exchangers with adjustable water flow and selectable water-loop routing.
+- Supports up to four heat exchangers with adjustable water flow, water inlet
+  temperature and optional counter-flow series routing.
 - Includes validated presets, saved builds, URL-shareable configurations, and a
   responsive dark/light interface.
 - Lets users submit in-game results or report a mismatch from the page.
